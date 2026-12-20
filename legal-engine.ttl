@@ -407,11 +407,14 @@ l4:cites a owl:ObjectProperty ;
 # by the citation-grounding stage. Records the resolve/retrieve/verify outcome for the human gate.
 l4:Citation rdfs:comment "A typed reference the grounding stage resolves, retrieves and verifies (R1)." .
 l4:groundingStatus a owl:AnnotationProperty ; rdfs:label "grounding status" ;
-    rdfs:comment "{grounded|unresolved|source-unavailable|mischaracterised|unverifiable}." .
+    rdfs:comment "{grounded|unresolved|source_unavailable|mischaracterised|unverifiable|referenced|error}: referenced = the court only refers to the authority (nothing to verify); error = an infrastructure failure, never a finding about the citation." .
 l4:characterisationCheck a owl:AnnotationProperty ; rdfs:label "characterisation check" ;
     rdfs:comment "{supported|contradicted|not-addressed} — the faithfulness verdict on the court's use." .
 l4:groundingNote a owl:AnnotationProperty ; rdfs:label "grounding note" ;
     rdfs:comment "Short human-readable reason, for the verification UI." .
+l4:groundingQuote a owl:DatatypeProperty ;
+    rdfs:domain l4:Citation ; rdfs:range xsd:string ; rdfs:label "grounding quote" ;
+    rdfs:comment "The verbatim text of the cited authority (the version in force at the citing date) that a grounded or mischaracterised verdict rests on." .
 l4:resolvedSource a owl:ObjectProperty ;
     rdfs:domain l4:Citation ; rdfs:range l4:Document ; rdfs:label "resolved source" .
 l4:retrievedSpan a owl:ObjectProperty ;

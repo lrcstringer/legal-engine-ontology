@@ -296,3 +296,31 @@ sx:SatisfiedElementHasFactShape-sparql a sh:SPARQLConstraint ;
     sh:select """SELECT $this WHERE { $this l3:elementStatus "satisfied" ;
             l3:limbType "threshold" .
         FILTER NOT EXISTS { $this l3:satisfiedByFact ?f } }""" .
+
+# --- Stage-4 write-back (D-S4.11): the grounder's output is gated before reasoning reads it -------------
+sx:CitationGroundingShape a sh:NodeShape ;
+    sh:targetClass l4:Citation ;
+    sh:property sx:CitationGroundingShape-groundingStatus ,
+        sx:CitationGroundingShape-resolvedSource , sx:CitationGroundingShape-cites ;
+    sh:sparql sx:CitationGroundingShape-quote .
+
+sx:CitationGroundingShape-groundingStatus a sh:PropertyShape ;
+    sh:path l4:groundingStatus ; sh:maxCount 1 ;
+    sh:in ( "grounded" "unresolved" "source_unavailable" "mischaracterised" "unverifiable" "referenced" "error" ) ;
+    sh:message "groundingStatus must be one of grounded | unresolved | source_unavailable | mischaracterised | unverifiable | referenced | error." .
+
+sx:CitationGroundingShape-resolvedSource a sh:PropertyShape ;
+    sh:path l4:resolvedSource ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A citation's resolvedSource must be one IRI (the resolved authority)." .
+
+sx:CitationGroundingShape-cites a sh:PropertyShape ;
+    sh:path l4:cites ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A citation's cites target must be one IRI (the resolved authority)." .
+
+sx:CitationGroundingShape-quote a sh:SPARQLConstraint ;
+    sh:message "A grounded or mischaracterised citation must carry the source quote its verdict rests on (l4:groundingQuote)." ;
+    sh:prefixes [ sh:declare [ sh:prefix "l4" ;
+        sh:namespace "https://w3id.org/legal-engine/l4#"^^xsd:anyURI ] ] ;
+    sh:select """SELECT $this WHERE { $this l4:groundingStatus ?s .
+        FILTER (?s IN ("grounded", "mischaracterised"))
+        FILTER NOT EXISTS { $this l4:groundingQuote ?q . FILTER (STRLEN(STR(?q)) > 0) } }""" .

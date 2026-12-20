@@ -123,6 +123,7 @@
     "groundingStatus":   "l4:groundingStatus",
     "characterisationCheck": "l4:characterisationCheck",
     "groundingNote":     "l4:groundingNote",
+    "groundingQuote":    "l4:groundingQuote",
     "resolvedSource":    { "@id": "l4:resolvedSource", "@type": "@id" },
     "retrievedSpan":     { "@id": "l4:retrievedSpan", "@type": "@id" },
     "citationProposition": "l4:citationProposition",

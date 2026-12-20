@@ -1,0 +1,116 @@
+# =====================================================================
+#  DESCRIPTIVE LAYER (desc:) — the durable Stage-1 ingestion ABox vocabulary (D-S1.18)
+#
+#  Stage 1 produces deterministic, source-anchored DESCRIPTIVE markup — what the judgment IS and states
+#  (its catalogue record, parties, representation, voices-with-ranges, the footnote/citation apparatus and
+#  the citation graph). This is distinct from the analytical L0–L5 graph (rules/arguments/values), which
+#  stays fenced and gated. This vocabulary lets that markup be persisted as its OWN named graph in RDF so
+#  later stages, SPARQL and ML/graph consumers read it directly rather than re-parsing the AKN string.
+#
+#  It REUSES the L4 anchor/voice vocabulary (l4:Document, l4:Voice, l4:Judge, l4:TextSpan, l4:Citation,
+#  l4:aknEId, l4:exactQuote, l4:anchoredTo, l4:voiceType, l4:authoredBy, l4:bindingStatus) and adds only
+#  the descriptive terms those layers do not already model. It is NOT SHACL-gated (the gate guards the
+#  analytical ABox); it is a faithful, idempotent projection of the IngestedDocument.
+# =====================================================================
+@prefix desc: <https://w3id.org/legal-engine/desc#> .
+@prefix l4:   <https://w3id.org/legal-engine/l4#> .
+@prefix l0:   <https://w3id.org/legal-engine/l0#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+desc: a owl:Ontology ;
+    rdfs:label "Legal-engine descriptive (Stage-1 ingestion) vocabulary" ;
+    rdfs:comment "Terms for the durable ingestion ABox (D-S1.18): catalogue facts, parties, legal representation, the descriptive overlay and the resolved citation graph." .
+
+# --- Classes ---------------------------------------------------------------
+desc:Party a owl:Class ; rdfs:subClassOf l0:Agent ;
+    rdfs:label "Party" ; rdfs:comment "A named party to the case, with a procedural role." .
+desc:Appearance a owl:Class ;
+    rdfs:label "Appearance" ; rdfs:comment "Legal representation: counsel + instructing attorney." .
+desc:Counsel a owl:Class ; rdfs:subClassOf l0:Agent ;
+    rdfs:label "Counsel" ; rdfs:comment "An advocate appearing in the matter." .
+desc:LawFirm a owl:Class ; rdfs:subClassOf l0:SocialObject ;
+    rdfs:label "Law firm / instructing attorney" .
+desc:Quotation a owl:Class ; rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Quotation of authority (anchored span)" .
+desc:DateMention a owl:Class ; rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Calendar date mentioned in the text (anchored span)" .
+desc:Footnote a owl:Class ;
+    rdfs:label "Footnote citation" ;
+    rdfs:comment "A citation carried by the footnote apparatus: the authority + its pinpoint, and (when unambiguous) the proposition it supports. Its OWN structure — not body prose." .
+desc:CitedAuthority a owl:Class ;
+    rdfs:label "Cited authority (citation-graph edge)" ;
+    rdfs:comment "An edge of the judgment's citation graph, resolved to a work IRI: outgoing ('cites') or incoming ('citedBy', i.e. subsequent treatment)." .
+
+# --- Document-level relations ---------------------------------------------
+desc:hasParty a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range desc:Party ;
+    rdfs:label "has party" .
+desc:hasAppearance a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range desc:Appearance ;
+    rdfs:label "has appearance" .
+desc:coram a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range l4:Judge ;
+    rdfs:label "coram (full bench that sat)" .
+desc:hasVoice a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range l4:Voice ;
+    rdfs:label "has voice (opinion thread)" .
+desc:hasAnnotation a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range l4:Anchorable ;
+    rdfs:label "has descriptive annotation (citation / quotation / date)" .
+desc:hasCitedAuthority a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range desc:CitedAuthority ;
+    rdfs:label "has cited authority" .
+desc:hasFootnote a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range desc:Footnote ;
+    rdfs:label "has footnote citation" .
+desc:footnoteCitation a owl:DatatypeProperty ; rdfs:domain desc:Footnote ; rdfs:range xsd:string ;
+    rdfs:label "footnote citation (authority as written)" .
+desc:cites a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range l4:Document ;
+    rdfs:label "cites (outgoing authority)" .
+desc:citedBy a owl:ObjectProperty ; rdfs:domain l4:Document ; rdfs:range l4:Document ;
+    owl:inverseOf desc:cites ; rdfs:label "cited by (incoming/subsequent treatment)" .
+
+# --- Catalogue facts (data properties on the Document) --------------------
+desc:frbrUri        a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "FRBR URI" .
+desc:caseName       a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "case name" .
+desc:formalCitation a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "formal citation" .
+desc:parallelCitation a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:label "parallel (law-report) citation" .
+desc:courtName      a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "court" .
+desc:caseNumber     a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "case number" .
+desc:hearingDate    a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "hearing date" .
+desc:judgmentDate   a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "judgment date" .
+desc:matterType     a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "matter type" .
+desc:language       a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "language" .
+desc:order          a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "operative order (verbatim)" .
+
+# --- Party / appearance data properties -----------------------------------
+desc:partyName  a owl:DatatypeProperty ; rdfs:domain desc:Party ; rdfs:range xsd:string ;
+    rdfs:label "party name" .
+desc:partyRole  a owl:DatatypeProperty ; rdfs:domain desc:Party ; rdfs:range xsd:string ;
+    rdfs:label "party role (applicant / first_respondent / amicus_curiae / …)" .
+desc:hasCounsel a owl:ObjectProperty ; rdfs:domain desc:Appearance ; rdfs:range desc:Counsel ;
+    rdfs:label "counsel (advocate)" .
+desc:instructedBy a owl:ObjectProperty ; rdfs:domain desc:Appearance ; rdfs:range desc:LawFirm ;
+    rdfs:label "instructed by (attorney/firm)" .
+
+# --- Voice extensions (the 'Judgments:' map: paragraph range + verbatim role) ----
+desc:paraStart a owl:DatatypeProperty ; rdfs:domain l4:Voice ; rdfs:range xsd:integer ;
+    rdfs:label "opinion paragraph range — start" .
+desc:paraEnd   a owl:DatatypeProperty ; rdfs:domain l4:Voice ; rdfs:range xsd:integer ;
+    rdfs:label "opinion paragraph range — end" .
+desc:roleNote  a owl:DatatypeProperty ; rdfs:domain l4:Voice ; rdfs:range xsd:string ;
+    rdfs:label "verbatim role description from the 'Judgments:' header" .
+
+# --- Citation-apparatus extensions (footnote pinpoint + supported proposition) ----
+desc:pinpoint a owl:DatatypeProperty ; rdfs:domain l4:Citation ; rdfs:range xsd:string ;
+    rdfs:label "pinpoint locator (e.g. 'at para 27')" .
+desc:supports a owl:ObjectProperty ; rdfs:domain l4:Citation ; rdfs:range l4:StructuralUnit ;
+    rdfs:label "supports (the proposition the in-text marker sits in)" .
+
+# --- CitedAuthority data/relations ----------------------------------------
+desc:citedWork a owl:ObjectProperty ; rdfs:domain desc:CitedAuthority ; rdfs:range l4:Document ;
+    rdfs:label "cited work (resolved IRI)" .
+desc:authorityText a owl:DatatypeProperty ; rdfs:domain desc:CitedAuthority ; rdfs:range xsd:string ;
+    rdfs:label "authority as listed" .
+desc:authorityKind a owl:DatatypeProperty ; rdfs:domain desc:CitedAuthority ; rdfs:range xsd:string ;
+    rdfs:label "authority kind (legislation / judgment)" .
+desc:citationDirection a owl:DatatypeProperty ; rdfs:domain desc:CitedAuthority ; rdfs:range xsd:string ;
+    rdfs:label "direction (cites / cited_by)" .
+desc:annotationKind a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:label "annotation kind (citation / quotation / date)" .

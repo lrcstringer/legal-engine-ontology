@@ -1,0 +1,72 @@
+# =====================================================================
+#  shapes-tbox.ttl — TBox-validation shapes for a generated domain extension (amendment A7).
+#
+#  A domain extension (Layer 5 generation, BACKLOG-6) is NOT a case ABox: it carries no anchors or
+#  voices, so the ABox gate (shapes.ttl + shapes-extended.ttl) would no-op on it. These shapes
+#  validate the things that DO matter for a reusable TBox before it goes to expert review:
+#   - a BalancingProcedure is well-formed (has named factors + a burden allocation);
+#   - commitsToValue points at an actual l25:Value;
+#   - sourceRank / governanceMode use the enumerated vocabularies.
+#
+#  Loaded by services.reasoning.gate.run_tbox_gate (distinct from the ABox gate).
+#  Spec: Compendium D2, Impl Spec §6.2/§6.3, Layer 2 / Layer 2.5.
+# =====================================================================
+
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix l2:   <https://w3id.org/legal-engine/l2#> .
+@prefix l25:  <https://w3id.org/legal-engine/l25#> .
+@prefix sxt:  <https://w3id.org/legal-engine/shapes/tbox#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# --- 1. A BalancingProcedure must declare its factor structure and burden allocation ---
+sxt:BalancingProcedureShape a sh:NodeShape ;
+    sh:targetClass l25:BalancingProcedure ;
+    sh:property sxt:BalancingProcedureShape-procedureFactor , sxt:BalancingProcedureShape-burdenOn .
+
+sxt:BalancingProcedureShape-procedureFactor a sh:PropertyShape ;
+        sh:path l25:procedureFactor ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A BalancingProcedure must list >=1 named factor (l25:procedureFactor) — Impl §6.2.3." ;
+        sh:severity sh:Violation .
+
+sxt:BalancingProcedureShape-burdenOn a sh:PropertyShape ;
+        sh:path l25:burdenOn ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A BalancingProcedure must state who bears the burden (l25:burdenOn) — Impl §6.2.3." ;
+        sh:severity sh:Violation .
+
+# --- 2. commitsToValue must point at an actual Value (the norm->value routing target) ---
+sxt:CommitsToValueRangeShape a sh:NodeShape ;
+    sh:targetSubjectsOf l2:commitsToValue ;
+    sh:property sxt:CommitsToValueRangeShape-commitsToValue .
+
+sxt:CommitsToValueRangeShape-commitsToValue a sh:PropertyShape ;
+        sh:path l2:commitsToValue ;
+        sh:class l25:Value ;
+        sh:message "commitsToValue must reference an l25:Value (the norm->value routing target)." ;
+        sh:severity sh:Violation .
+
+# --- 3. sourceRank must use the enumerated source vocabulary (lex-superior ordering input) ---
+sxt:SourceRankEnumShape a sh:NodeShape ;
+    sh:targetSubjectsOf l2:sourceRank ;
+    sh:property sxt:SourceRankEnumShape-sourceRank .
+
+sxt:SourceRankEnumShape-sourceRank a sh:PropertyShape ;
+        sh:path l2:sourceRank ;
+        sh:in ( "constitution" "statute" "regulation" "common_law" "customary_law" "case_law" ) ;
+        sh:message "sourceRank must be one of the enumerated source kinds (Impl §6.2.3)." ;
+        sh:severity sh:Violation .
+
+# --- 4. governanceMode must be RuleLike or PrincipleLike (the conflict-routing switch, Seam) ---
+sxt:GovernanceModeEnumShape a sh:NodeShape ;
+    sh:targetSubjectsOf l2:governanceMode ;
+    sh:property sxt:GovernanceModeEnumShape-governanceMode .
+
+sxt:GovernanceModeEnumShape-governanceMode a sh:PropertyShape ;
+        sh:path l2:governanceMode ;
+        sh:in ( "RuleLike" "PrincipleLike" ) ;
+        sh:message "governanceMode must be 'RuleLike' or 'PrincipleLike' (routes norm conflict)." ;
+        sh:severity sh:Violation .

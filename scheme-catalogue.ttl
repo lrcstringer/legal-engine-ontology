@@ -1,0 +1,167 @@
+# =====================================================================
+#  SCHEME & CRITICAL-QUESTION CATALOGUE  (D5.1, complete)
+#  The ~12 legally-filtered Walton schemes, as l3:Scheme instances with
+#  their critical questions (l3:CriticalQuestion) carrying cqType and the
+#  derived defeatStatus. Loads against legal-engine.ttl; RANode appliesScheme
+#  points at these scheme IRIs. Premises/conclusion patterns are recorded
+#  in rdfs:comment (the engine uses them as the rule template; the LLM uses
+#  them as the extraction target via the prompt library, D5.2).
+#
+#  defeatStatus is DERIVED from cqType (the burden-of-proof fix, Seam 2):
+#    presumption -> succeeds-unless-proponent-backs   (burden on proponent)
+#    exception   -> succeeds-only-if-questioner-grounds (burden on questioner)
+# =====================================================================
+
+@prefix l3:   <https://w3id.org/legal-engine/l3#> .
+@prefix sch:  <https://w3id.org/legal-engine/catalogue/scheme#> .
+@prefix cq:   <https://w3id.org/legal-engine/catalogue/cq#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# ---------------------------------------------------------------------
+# 1. Argument from Expert Opinion
+# ---------------------------------------------------------------------
+sch:ExpertOpinion a l3:Scheme ;
+    rdfs:label "Argument from Expert Opinion" ;
+    rdfs:comment "Premises: E is an expert in domain D; E asserts P; P is within D. Conclusion: P (defeasibly)." ;
+    l3:hasCriticalQuestion cq:eo_expertise, cq:eo_field, cq:eo_bias, cq:eo_consistency, cq:eo_evidence, cq:eo_assert .
+cq:eo_assert      a l3:CriticalQuestion ; rdfs:label "Did E actually assert P?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:eo_expertise   a l3:CriticalQuestion ; rdfs:label "Is E a genuine expert in D?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:eo_field       a l3:CriticalQuestion ; rdfs:label "Is P within E's field of expertise?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:eo_bias        a l3:CriticalQuestion ; rdfs:label "Is E biased or otherwise unreliable?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:eo_consistency a l3:CriticalQuestion ; rdfs:label "Is P consistent with what other experts say?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:eo_evidence    a l3:CriticalQuestion ; rdfs:label "Is E's assertion based on evidence?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+
+# ---------------------------------------------------------------------
+# 2. Argument from Precedent (factor-based; HYPO/CATO)
+# ---------------------------------------------------------------------
+sch:Precedent a l3:Scheme ;
+    rdfs:label "Argument from Precedent" ;
+    rdfs:comment "Premises: prior case C was decided with outcome O; the present case shares the relevant factors with C; those factors favour O. Conclusion: decide the present case O (defeasibly)." ;
+    l3:hasCriticalQuestion cq:pr_similarity, cq:pr_distinguish, cq:pr_counterfactor, cq:pr_overruled, cq:pr_binding .
+cq:pr_similarity    a l3:CriticalQuestion ; rdfs:label "Are the cases relevantly similar (shared favouring factors)?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:pr_distinguish   a l3:CriticalQuestion ; rdfs:label "Are there relevant factors in C absent here (distinguishing factors)?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:pr_counterfactor a l3:CriticalQuestion ; rdfs:label "Are there factors here favouring the opposite outcome, absent in C?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:pr_overruled     a l3:CriticalQuestion ; rdfs:label "Has C been overruled or is it no longer good law?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:pr_binding       a l3:CriticalQuestion ; rdfs:label "Is C binding (in hierarchy) rather than merely persuasive?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+
+# ---------------------------------------------------------------------
+# 3. Argument from Established Rule
+# ---------------------------------------------------------------------
+sch:EstablishedRule a l3:Scheme ;
+    rdfs:label "Argument from Established Rule" ;
+    rdfs:comment "Premises: rule R prescribes outcome O for circumstances of kind K; the present case is of kind K. Conclusion: O holds in the present case (defeasibly)." ;
+    l3:hasCriticalQuestion cq:er_classification, cq:er_exception, cq:er_validity, cq:er_override .
+cq:er_classification a l3:CriticalQuestion ; rdfs:label "Does the case really fall under kind K?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:er_exception      a l3:CriticalQuestion ; rdfs:label "Does a recognised exception or proviso to R apply?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:er_validity       a l3:CriticalQuestion ; rdfs:label "Is R valid and in force at the relevant time?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:er_override       a l3:CriticalQuestion ; rdfs:label "Is R overridden by a higher or more specific rule?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+
+# ---------------------------------------------------------------------
+# 4. Argument from Consequences (teleological)
+# ---------------------------------------------------------------------
+sch:Consequences a l3:Scheme ;
+    rdfs:label "Argument from Consequences" ;
+    rdfs:comment "Premises: if decision A is taken, consequence C will probably occur; C is good (bad). Conclusion: A should (should not) be taken (defeasibly)." ;
+    l3:hasCriticalQuestion cq:co_likelihood, cq:co_counterconsequence, cq:co_evaluation .
+cq:co_likelihood        a l3:CriticalQuestion ; rdfs:label "How likely is C to follow from A?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:co_counterconsequence a l3:CriticalQuestion ; rdfs:label "Are there countervailing consequences of A?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:co_evaluation        a l3:CriticalQuestion ; rdfs:label "Is C correctly evaluated as good (bad)?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+
+# ---------------------------------------------------------------------
+# 5. Argument from Values (axiological)
+# ---------------------------------------------------------------------
+sch:Values a l3:Scheme ;
+    rdfs:label "Argument from Values" ;
+    rdfs:comment "Premises: value V is positive (negative); A promotes (demotes) V. Conclusion: A should (should not) be done (defeasibly). Populated from Layer 2.5." ;
+    l3:hasCriticalQuestion cq:va_relevance, cq:va_promotion, cq:va_competing .
+cq:va_relevance  a l3:CriticalQuestion ; rdfs:label "Is V a relevant value in this context?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:va_promotion  a l3:CriticalQuestion ; rdfs:label "Does A really promote (demote) V?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:va_competing  a l3:CriticalQuestion ; rdfs:label "Are there competing values that outweigh V here?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+
+# ---------------------------------------------------------------------
+# 6. Practical Reasoning (means-end)
+# ---------------------------------------------------------------------
+sch:PracticalReasoning a l3:Scheme ;
+    rdfs:label "Practical Reasoning (means-end)" ;
+    rdfs:comment "Premises: goal G is sought; action A is a means to realise G. Conclusion: A should be done (defeasibly)." ;
+    l3:hasCriticalQuestion cq:prx_alternatives, cq:prx_feasibility, cq:prx_sideeffects, cq:prx_goal .
+cq:prx_alternatives a l3:CriticalQuestion ; rdfs:label "Are there alternative actions that achieve G?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:prx_feasibility  a l3:CriticalQuestion ; rdfs:label "Is A possible / feasible?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:prx_sideeffects  a l3:CriticalQuestion ; rdfs:label "Does A have unacceptable side effects?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:prx_goal         a l3:CriticalQuestion ; rdfs:label "Is G a legitimate goal?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+
+# ---------------------------------------------------------------------
+# 7. Argument from Authority (institutional source)
+# ---------------------------------------------------------------------
+sch:Authority a l3:Scheme ;
+    rdfs:label "Argument from Authority" ;
+    rdfs:comment "Premises: source S is an authority on matter M (statute, court, regulator); S pronounces P on M. Conclusion: P (defeasibly). Ties to the Layer 2 source hierarchy." ;
+    l3:hasCriticalQuestion cq:au_legitimacy, cq:au_interpretation, cq:au_superseded .
+cq:au_legitimacy     a l3:CriticalQuestion ; rdfs:label "Is S a legitimate authority on M?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:au_interpretation a l3:CriticalQuestion ; rdfs:label "Is S's pronouncement correctly interpreted as P?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:au_superseded     a l3:CriticalQuestion ; rdfs:label "Is S's authority superseded by a higher authority?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+
+# ---------------------------------------------------------------------
+# 8. Argument from Sign
+# ---------------------------------------------------------------------
+sch:Sign a l3:Scheme ;
+    rdfs:label "Argument from Sign" ;
+    rdfs:comment "Premises: indicator I is observed; I typically indicates state of affairs P. Conclusion: P holds (defeasibly)." ;
+    l3:hasCriticalQuestion cq:si_strength, cq:si_alternative .
+cq:si_strength    a l3:CriticalQuestion ; rdfs:label "How strongly does I indicate P?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:si_alternative a l3:CriticalQuestion ; rdfs:label "Could I be present without P (an alternative explanation)?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+
+# ---------------------------------------------------------------------
+# 9. Argument from Cause to Effect
+# ---------------------------------------------------------------------
+sch:CauseToEffect a l3:Scheme ;
+    rdfs:label "Argument from Cause to Effect" ;
+    rdfs:comment "Premises: condition X holds; X generally causes Y. Conclusion: Y will probably occur (defeasibly)." ;
+    l3:hasCriticalQuestion cq:ce_reliability, cq:ce_intervening .
+cq:ce_reliability a l3:CriticalQuestion ; rdfs:label "Is the causal generalisation X causes Y reliable?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:ce_intervening a l3:CriticalQuestion ; rdfs:label "Are intervening factors blocking Y present?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+
+# ---------------------------------------------------------------------
+# 10. Argument from Commitment (estoppel, pleading consistency)
+# ---------------------------------------------------------------------
+sch:Commitment a l3:Scheme ;
+    rdfs:label "Argument from Commitment" ;
+    rdfs:comment "Premises: party A is committed to proposition P (by prior statement/pleading/conduct); the present claim is inconsistent with P. Conclusion: A is bound by P / cannot now assert not-P (defeasibly)." ;
+    l3:hasCriticalQuestion cq:cm_committed, cq:cm_retracted, cq:cm_inconsistent .
+cq:cm_committed    a l3:CriticalQuestion ; rdfs:label "Did A really commit to P?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:cm_retracted    a l3:CriticalQuestion ; rdfs:label "Has A's commitment been legitimately retracted or waived?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:cm_inconsistent a l3:CriticalQuestion ; rdfs:label "Is the present claim really inconsistent with P?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+
+# ---------------------------------------------------------------------
+# 11. Argument from Verbal Classification (definitional)
+# ---------------------------------------------------------------------
+sch:VerbalClassification a l3:Scheme ;
+    rdfs:label "Argument from Verbal Classification" ;
+    rdfs:comment "Premises: fact F has property G; anything with G falls under classification K. Conclusion: F falls under K (defeasibly)." ;
+    l3:hasCriticalQuestion cq:vc_hasproperty, cq:vc_definition, cq:vc_borderline .
+cq:vc_hasproperty a l3:CriticalQuestion ; rdfs:label "Does F really have property G?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:vc_definition  a l3:CriticalQuestion ; rdfs:label "Is the classification rule (G implies K) accepted in law?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:vc_borderline  a l3:CriticalQuestion ; rdfs:label "Is this a borderline case where G does not entail K?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+
+# ---------------------------------------------------------------------
+# 12. Argument from Analogy (factual similarity; underlies precedent)
+# ---------------------------------------------------------------------
+sch:Analogy a l3:Scheme ;
+    rdfs:label "Argument from Analogy" ;
+    rdfs:comment "Premises: situation C1 is similar to C2 in relevant respects; in C1, P holds. Conclusion: P holds in C2 (defeasibly)." ;
+    l3:hasCriticalQuestion cq:an_similarity, cq:an_dissimilarity, cq:an_counteranalogy .
+cq:an_similarity     a l3:CriticalQuestion ; rdfs:label "Are C1 and C2 relevantly similar?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:an_dissimilarity  a l3:CriticalQuestion ; rdfs:label "Are there relevant dissimilarities between C1 and C2?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:an_counteranalogy a l3:CriticalQuestion ; rdfs:label "Is there a counter-analogy (a similar case where not-P)?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+
+# ---------------------------------------------------------------------
+# 13. Argument from Witness Testimony (distinct from expert opinion; A.5.1)
+# ---------------------------------------------------------------------
+sch:WitnessTestimony a l3:Scheme ;
+    rdfs:label "Argument from Witness Testimony" ;
+    rdfs:comment "Premises: witness W testified that P; W was in a position to know P. Conclusion: P (defeasibly)." ;
+    l3:hasCriticalQuestion cq:wt_position, cq:wt_veracity, cq:wt_consistency, cq:wt_corroboration .
+cq:wt_position      a l3:CriticalQuestion ; rdfs:label "Was W in a position to observe/know P?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:wt_veracity      a l3:CriticalQuestion ; rdfs:label "Is W truthful / free of motive to lie?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .
+cq:wt_consistency   a l3:CriticalQuestion ; rdfs:label "Is W's testimony internally consistent and plausible?" ; l3:cqType "presumption" ; l3:defeatStatus "succeeds-unless-proponent-backs" .
+cq:wt_corroboration a l3:CriticalQuestion ; rdfs:label "Is W's testimony contradicted by other evidence?" ; l3:cqType "exception" ; l3:defeatStatus "succeeds-only-if-questioner-grounds" .

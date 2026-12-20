@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal Engine ontology</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 760px; margin: 3rem auto; padding: 0 1.25rem; color: #1f2328; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  code { font: 14px ui-monospace, monospace; background: #f3f4f6; padding: .1rem .3rem; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 1.25rem 0; font-size: 15px; }
+  th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  th { font-weight: 600; }
+  .muted { color: #57606a; }
+</style>
+</head>
+<body>
+<h1>Legal Engine ontology</h1>
+<p class="muted">Version 0.4 · namespace <code>https://w3id.org/legal-engine/</code></p>
+<p>A six-layer, jurisdiction-invariant OWL-DL ontology with SHACL shape libraries, for describing the
+structure of a legal argument so that every element stays anchored to the source text it came from.</p>
+<table>
+  <tr><th>File</th><th>Contents</th></tr>
+  <tr><td><a href="legal-engine.ttl">legal-engine.ttl</a></td><td>Spine ontology: L0 foundational, L1 legal relations, L2 norms, sources and time, L2.5 values and balancing, L3 argument, L4 document and discourse</td></tr>
+  <tr><td><a href="descriptive.ttl">descriptive.ttl</a></td><td>Descriptive vocabulary for ingested judgments</td></tr>
+  <tr><td><a href="shapes.ttl">shapes.ttl</a></td><td>SHACL spine shapes</td></tr>
+  <tr><td><a href="shapes-extended.ttl">shapes-extended.ttl</a></td><td>SHACL extended shapes</td></tr>
+  <tr><td><a href="shapes-tbox.ttl">shapes-tbox.ttl</a></td><td>SHACL shapes for domain extensions</td></tr>
+  <tr><td><a href="scheme-catalogue.ttl">scheme-catalogue.ttl</a></td><td>Argumentation schemes and critical questions</td></tr>
+  <tr><td><a href="legal-engine-context.jsonld">legal-engine-context.jsonld</a></td><td>JSON-LD context</td></tr>
+</table>
+<p class="muted">Licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+Source: <a href="https://github.com/lrcstringer/legal-engine-ontology">github.com/lrcstringer/legal-engine-ontology</a>.</p>
+</body>
+</html>

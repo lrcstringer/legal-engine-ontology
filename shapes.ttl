@@ -1,0 +1,227 @@
+# =====================================================================
+#  Legal Argument Analysis Engine — SPINE SHACL SHAPES (D2 seed, v0.3)
+#  The executable rule-based validation layer (Layer 5 Stage 5, gate).
+#  Enforces the structural constraints OWL's open-world semantics cannot:
+#  mandatory anchoring, correlativity, non-deontic constitutive heads,
+#  one-voice-per-opinion, voice authorship.
+#  Each shape cites the spec constraint it enforces.
+#
+#  Stage-3 hardening (D-S3.x, 2026-12-19):
+#   - every property shape is a NAMED IRI (D-S3.8) so a violation's sourceShape is stable across runs;
+#   - the gate runs with inference="none" (D-S3.4), so sh:class means "the referenced node is declared
+#     in the graph with that type" — RDFS range inference no longer makes it vacuous. Subclass
+#     reasoning still applies via the ontology's rdfs:subClassOf triples;
+#   - RA-nodes are targeted explicitly (they were l3:Argument only by RDFS domain inference).
+# =====================================================================
+
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix l0:   <https://w3id.org/legal-engine/l0#> .
+@prefix l1:   <https://w3id.org/legal-engine/l1#> .
+@prefix l2:   <https://w3id.org/legal-engine/l2#> .
+@prefix l25:  <https://w3id.org/legal-engine/l25#> .
+@prefix l3:   <https://w3id.org/legal-engine/l3#> .
+@prefix l4:   <https://w3id.org/legal-engine/l4#> .
+@prefix sx:   <https://w3id.org/legal-engine/shapes/spine#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# ---------------------------------------------------------------------
+# Shape 1 — Mandatory anchoring (production-orientation constraint)
+# Every anchorable element MUST carry at least one anchor to a TextSpan.
+# Spec: Layer 4 A.4; "unanchored = unverifiable = unusable". An RA-node is an argument unit
+# (Layer 3: "Anchor = conclusion's span"), so it is targeted explicitly (D-S3.4).
+# ---------------------------------------------------------------------
+sx:AnchoringShape a sh:NodeShape ;
+    sh:targetClass l4:Anchorable , l3:RANode ;
+    sh:property sx:AnchoringShape-anchoredTo .
+
+sx:AnchoringShape-anchoredTo a sh:PropertyShape ;
+    sh:path l4:anchoredTo ;
+    sh:minCount 1 ;
+    sh:class l4:TextSpan ;
+    sh:message "Anchorable element has no anchoredTo a TextSpan (Layer 4 A.4: anchoring is mandatory)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 2 — Correlativity well-formedness (typed, both directions — D-S3.7)
+# A claim-right must have a correlative duty, and vice versa; a power, a liability, and vice versa.
+# Correlativity is symmetric, so the link may be stated on either side (correlativeOf or its inverse).
+# Spec: Layer 1 (uniform correlativity).
+# ---------------------------------------------------------------------
+sx:ClaimRightCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:ClaimRight ;
+    sh:property sx:ClaimRightCorrelativityShape-correlative .
+
+sx:ClaimRightCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:Duty ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "Claim-right lacks a correlative Duty (Layer 1 correlativity)." ;
+    sh:severity sh:Violation .
+
+sx:DutyCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:Duty ;
+    sh:property sx:DutyCorrelativityShape-correlative .
+
+sx:DutyCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:ClaimRight ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "Duty lacks a correlative Claim-right (Layer 1 correlativity)." ;
+    sh:severity sh:Violation .
+
+sx:PowerCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:Power ;
+    sh:property sx:PowerCorrelativityShape-correlative .
+
+sx:PowerCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:HohfeldLiability ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "Power lacks a correlative Liability (Layer 1 correlativity)." ;
+    sh:severity sh:Violation .
+
+sx:LiabilityCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:HohfeldLiability ;
+    sh:property sx:LiabilityCorrelativityShape-correlative .
+
+sx:LiabilityCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:Power ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "Liability lacks a correlative Power (Layer 1 correlativity)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 3 — Constitutive heads are non-deontic
+# A constitutive norm must NOT also be a deontic (prescriptive) operator.
+# Spec: Layer 2 (constitutive head non-deontic).
+# ---------------------------------------------------------------------
+sx:ConstitutiveNonDeonticShape a sh:NodeShape ;
+    sh:targetClass l2:ConstitutiveNorm ;
+    sh:not [ sh:class l2:PrescriptiveNorm ] ;
+    sh:message "Constitutive norm is also typed as a prescriptive/deontic norm (Layer 2: constitutive heads are non-deontic)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 4 — One voice per opinion
+# A structural unit whose unitRole is 'opinion' must be spoken by
+# exactly one Voice. Spec: Layer 4 A.6 (voice threading).
+# ---------------------------------------------------------------------
+sx:OpinionVoiceShape a sh:NodeShape ;
+    sh:targetClass l4:StructuralUnit ;
+    sh:property sx:OpinionVoiceShape-spokenByVoice .
+
+sx:OpinionVoiceShape-spokenByVoice a sh:PropertyShape ;
+    sh:path l4:spokenByVoice ;
+    sh:maxCount 1 ;
+    sh:message "A structural unit is spoken by more than one Voice (Layer 4: one voice per opinion)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 5 — Voices have an author
+# Every Voice must be authored by at least one Judge.
+# Spec: Layer 4 A.6.1 (authoredBy >= 1).
+# ---------------------------------------------------------------------
+sx:VoiceAuthorShape a sh:NodeShape ;
+    sh:targetClass l4:Voice ;
+    sh:property sx:VoiceAuthorShape-authoredBy .
+
+sx:VoiceAuthorShape-authoredBy a sh:PropertyShape ;
+    sh:path l4:authoredBy ;
+    sh:minCount 1 ;
+    sh:class l4:Judge ;
+    sh:message "Voice has no authoring Judge (Layer 4 A.6.1: authoredBy >= 1)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 6 — Prescriptive norms have a bearer
+# A prescriptive norm must name whose conduct it governs.
+# Spec: Layer 2 (deontic specification has a bearer). Warning severity
+# (some norms are addressed to the world at large).
+# ---------------------------------------------------------------------
+sx:PrescriptiveBearerShape a sh:NodeShape ;
+    sh:targetClass l2:PrescriptiveNorm ;
+    sh:property sx:PrescriptiveBearerShape-hasBearer .
+
+sx:PrescriptiveBearerShape-hasBearer a sh:PropertyShape ;
+    sh:path l2:hasBearer ;
+    sh:minCount 1 ;
+    sh:message "Prescriptive norm has no bearer (Layer 2: a deontic specification names whose conduct it governs)." ;
+    sh:severity sh:Warning .
+
+# =====================================================================
+#  LAYER 2.5 + LAYER 3 SHAPES
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Shape 7 — Value preferences must be attributed (the crux of L2.5)
+# Spec: Layer 2.5 (attribution MANDATORY).
+# ---------------------------------------------------------------------
+sx:ValuePreferenceAttributionShape a sh:NodeShape ;
+    sh:targetClass l25:ValuePreference ;
+    sh:property sx:ValuePreferenceAttributionShape-attributedTo .
+
+sx:ValuePreferenceAttributionShape-attributedTo a sh:PropertyShape ;
+    sh:path l25:attributedTo ;
+    sh:minCount 1 ;
+    sh:message "ValuePreference is not attributed to a voice or source (Layer 2.5: attribution is mandatory)." ;
+    sh:severity sh:Violation .
+
+sx:BalancingDecisionAttributionShape a sh:NodeShape ;
+    sh:targetClass l25:BalancingDecision ;
+    sh:property sx:BalancingDecisionAttributionShape-attributedTo .
+
+sx:BalancingDecisionAttributionShape-attributedTo a sh:PropertyShape ;
+    sh:path l25:attributedTo ;
+    sh:minCount 1 ;
+    sh:message "BalancingDecision is not attributed (Layer 2.5: attribution is mandatory)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 8 — A value-conflict needs at least two conflicting effects (declared in the graph)
+# Spec: Layer 2.5 (ValueConflict = >= 2 opposing effects).
+# ---------------------------------------------------------------------
+sx:ValueConflictShape a sh:NodeShape ;
+    sh:targetClass l25:ValueConflict ;
+    sh:property sx:ValueConflictShape-conflictingEffects .
+
+sx:ValueConflictShape-conflictingEffects a sh:PropertyShape ;
+    sh:path l25:conflictingEffects ;
+    sh:minCount 2 ;
+    sh:class l25:ValueEffect ;
+    sh:message "ValueConflict has fewer than two conflicting ValueEffects (Layer 2.5)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 9 — An argument (RA-node) is advanced by exactly one Voice
+# Spec: Layer 3 A.4.1 (single-voiced) + Layer 4 A.6.1 (voice threading). minCount added (D-S3.7):
+# an argument whose Voice was dropped must not silently lose its attribution. Targets l3:RANode
+# explicitly (D-S3.3) — no node is asserted l3:Argument.
+# ---------------------------------------------------------------------
+sx:ArgumentVoiceShape a sh:NodeShape ;
+    sh:targetClass l3:RANode ;
+    sh:property sx:ArgumentVoiceShape-advancedByVoice .
+
+sx:ArgumentVoiceShape-advancedByVoice a sh:PropertyShape ;
+    sh:path l3:advancedByVoice ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class l4:Voice ;
+    sh:message "An argument (RA-node) must be advanced by exactly one Voice declared in the graph (Layer 3 A.4.1: an argument is single-voiced)." ;
+    sh:severity sh:Violation .
+
+# ---------------------------------------------------------------------
+# Shape 10 — Value-effects affect a value (declared in the graph)
+# Spec: Layer 2.5 (a ValueEffect targets a Value).
+# ---------------------------------------------------------------------
+sx:ValueEffectShape a sh:NodeShape ;
+    sh:targetClass l25:ValueEffect ;
+    sh:property sx:ValueEffectShape-affectsValue .
+
+sx:ValueEffectShape-affectsValue a sh:PropertyShape ;
+    sh:path l25:affectsValue ;
+    sh:minCount 1 ;
+    sh:class l25:Value ;
+    sh:message "ValueEffect does not affect any Value (Layer 2.5)." ;
+    sh:severity sh:Violation .

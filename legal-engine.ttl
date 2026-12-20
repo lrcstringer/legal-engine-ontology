@@ -1,0 +1,709 @@
+# =====================================================================
+#  Legal Argument Analysis Engine — FULL ONTOLOGY (v0.2)
+#  ALL SIX LAYERS: 0 (foundational), 1 (legal relations),
+#                  2 (norms/rules/sources/temporal), 2.5 (values),
+#                  3 (argument structure), 4 (document/discourse)
+#  Extends the spine (Layers 0,1,2,4) with Layers 2.5 and 3, and wires
+#  in the integration fixes: commitsToValue range -> l25:Value;
+#  l25:ValueEffect and l3:Argument become l4:Anchorable; cqType sets
+#  defeatStatus.
+#
+#  This is the TBox. It is designed to load in an OWL 2 DL reasoner.
+#  Defeasible / deontic / temporal INFERENCE runs in engines, not here
+#  (representation/reasoning split). Structural CONSTRAINTS that OWL's
+#  open-world semantics cannot enforce (e.g. "must have an anchor") are
+#  enforced by the companion SHACL shapes, not by axioms here.
+#
+#  Base IRI is the registered production namespace https://w3id.org/legal-engine/
+#  (O4 migration applied; per-layer fragment scheme /l0# .. /l4#). The w3id GitHub
+#  redirect (a human-only prerequisite) must point at where this file is served.
+# =====================================================================
+
+@prefix l0:   <https://w3id.org/legal-engine/l0#> .
+@prefix l1:   <https://w3id.org/legal-engine/l1#> .
+@prefix l2:   <https://w3id.org/legal-engine/l2#> .
+@prefix l25:  <https://w3id.org/legal-engine/l25#> .
+@prefix l3:   <https://w3id.org/legal-engine/l3#> .
+@prefix l4:   <https://w3id.org/legal-engine/l4#> .
+@prefix spine: <https://w3id.org/legal-engine/spine#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+
+# ---------------------------------------------------------------------
+# Ontology header
+# ---------------------------------------------------------------------
+spine: a owl:Ontology ;
+    dct:title "Legal Argument Analysis Engine — Spine Ontology" ;
+    owl:versionInfo "0.4 (full: Layers 0,1,2,2.5,3,4; + L3 facts/evidence/rule-elements, P4-1a; + Stage-3 gate terms, D-S3.1/D-S3.3)" ;
+    rdfs:comment "Foundational, legal-relations, norms/rules/sources/temporal, and document/discourse layers. Aligns Layer 0 to gUFO; the gUFO import is declared but commented so the file loads standalone — enable it to get full foundational reasoning." ;
+    # owl:imports <http://purl.org/nemo/gufo> ;   # enable to import gUFO (pin a version)
+    skos:editorialNote "Layers 2.5 (values) and 3 (argument) are introduced in Phase 2. Forward hooks present here are commented or annotated as such." .
+
+# =====================================================================
+#  LAYER 0 — FOUNDATIONAL  (project classes aligned to gUFO)
+#  Defined as project classes with skos:closeMatch to gUFO so the file
+#  is self-contained; enable owl:imports gUFO to bind them tightly.
+# =====================================================================
+
+l0:Particular a owl:Class ;
+    rdfs:label "Particular" ;
+    rdfs:comment "An individual with a unique identity (vs a Universal/type)." ;
+    skos:closeMatch gufo:ConcreteIndividual .
+
+l0:Universal a owl:Class ;
+    rdfs:label "Universal" ;
+    rdfs:comment "A type that particulars instantiate (act-type, NormWork identity, etc.)." ;
+    skos:closeMatch gufo:Type .
+
+l0:Particular owl:disjointWith l0:Universal .
+
+l0:Endurant a owl:Class ;
+    rdfs:subClassOf l0:Particular ;
+    rdfs:label "Endurant" ;
+    rdfs:comment "Wholly present whenever it exists; can change while keeping identity." ;
+    skos:closeMatch gufo:Endurant .
+
+l0:Event a owl:Class ;
+    rdfs:subClassOf l0:Particular ;
+    rdfs:label "Event (perdurant)" ;
+    rdfs:comment "Unfolds in time, accumulating temporal parts. Cannot itself change." ;
+    skos:closeMatch gufo:Event .
+
+l0:Endurant owl:disjointWith l0:Event .
+
+l0:Substantial a owl:Class ;
+    rdfs:subClassOf l0:Endurant ;
+    rdfs:label "Substantial" ;
+    rdfs:comment "Independent endurant (does not inhere in another individual)." ;
+    skos:closeMatch gufo:Object .
+
+l0:Moment a owl:Class ;
+    rdfs:subClassOf l0:Endurant ;
+    rdfs:label "Moment" ;
+    rdfs:comment "Dependent endurant; exists by inhering in / depending on other individuals." ;
+    skos:closeMatch gufo:Aspect .
+
+l0:Substantial owl:disjointWith l0:Moment .
+
+l0:IntrinsicMoment a owl:Class ;
+    rdfs:subClassOf l0:Moment ;
+    rdfs:label "Intrinsic moment" ;
+    rdfs:comment "Inheres in exactly one individual (e.g. a capacity)." ;
+    skos:closeMatch gufo:IntrinsicAspect .
+
+l0:Relator a owl:Class ;
+    rdfs:subClassOf l0:Moment ;
+    rdfs:label "Relator" ;
+    rdfs:comment "Depends on several individuals at once; truthmaker of a relation. The pattern behind every Layer 1 legal position." ;
+    skos:closeMatch gufo:Relator .
+
+l0:IntrinsicMoment owl:disjointWith l0:Relator .
+
+l0:Agent a owl:Class ;
+    rdfs:subClassOf l0:Substantial ;
+    rdfs:label "Agent (agentive substantial)" ;
+    rdfs:comment "Capable of bearing intentions and performing actions." .
+
+l0:Object a owl:Class ;
+    rdfs:subClassOf l0:Substantial ;
+    rdfs:label "Object (non-agentive substantial)" .
+
+l0:Agent owl:disjointWith l0:Object .
+
+l0:Situation a owl:Class ;
+    rdfs:subClassOf l0:Particular ;
+    rdfs:label "Situation" ;
+    rdfs:comment "A state of affairs obtaining at a time; the context a norm is applied in and a decision is relative to." ;
+    skos:closeMatch gufo:Situation .
+
+l0:SocialObject a owl:Class ;
+    rdfs:subClassOf l0:Object ;
+    rdfs:label "Social object" ;
+    rdfs:comment "Non-agentive entity existing by collective recognition (institutional fact, norm-as-recognised)." .
+
+l0:SocialRole a owl:Class ;
+    rdfs:subClassOf l0:Universal ;
+    rdfs:label "Social role" ;
+    rdfs:comment "A role an agent plays, defined by a normative description." ;
+    skos:closeMatch gufo:Role .
+
+l0:NormativeDescription a owl:Class ;
+    rdfs:subClassOf l0:SocialObject ;
+    rdfs:label "Normative description" ;
+    rdfs:comment "Content that defines social roles and objects; foundational anchor for a Layer 2 norm's social existence." .
+
+# Layer 0 foundational properties
+l0:inheresIn a owl:ObjectProperty ;
+    rdfs:domain l0:Moment ; rdfs:range l0:Endurant ;
+    rdfs:label "inheres in" ; skos:closeMatch gufo:inheresIn .
+
+l0:mediates a owl:ObjectProperty ;
+    rdfs:domain l0:Relator ; rdfs:range l0:Endurant ;
+    rdfs:label "mediates" ;
+    rdfs:comment "Relator to the endurants it binds (>= 2)." ; skos:closeMatch gufo:mediates .
+
+l0:participatesIn a owl:ObjectProperty ;
+    rdfs:domain l0:Endurant ; rdfs:range l0:Event ;
+    rdfs:label "participates in" ; skos:closeMatch gufo:participatedIn .
+
+# =====================================================================
+#  LAYER 1 — LEGAL RELATIONS (Hohfeld / Alexy)
+# =====================================================================
+
+l1:LegalAgent a owl:Class ;
+    rdfs:subClassOf l0:Agent ;
+    rdfs:label "Legal agent" .
+
+l1:LegalPosition a owl:Class ;
+    rdfs:subClassOf l0:Relator , l4:Anchorable ;
+    rdfs:label "Legal position" ;
+    rdfs:comment "A Hohfeldian position, modelled as a relator. Anchorable to a source span (Layer 4)." .
+
+# First-order vs second-order families (B.2): first-order concern conduct (an act-type); second-order
+# concern the alteration of a legal relation. The two families are disjoint.
+l1:FirstOrderPosition a owl:Class ; rdfs:subClassOf l1:LegalPosition ;
+    rdfs:label "First-order position" ;
+    rdfs:comment "Concerns conduct (an act-type): ClaimRight, Duty, Liberty, No-right." .
+l1:SecondOrderPosition a owl:Class ; rdfs:subClassOf l1:LegalPosition ;
+    rdfs:label "Second-order position" ;
+    rdfs:comment "Concerns alteration of a legal relation: Power, Liability, Immunity, Disability." .
+l1:FirstOrderPosition owl:disjointWith l1:SecondOrderPosition .
+
+# The eight positions, re-parented to their family
+l1:ClaimRight a owl:Class ; rdfs:subClassOf l1:FirstOrderPosition ; rdfs:label "Claim-right" .
+l1:Duty       a owl:Class ; rdfs:subClassOf l1:FirstOrderPosition ; rdfs:label "Duty" .
+l1:Liberty    a owl:Class ; rdfs:subClassOf l1:FirstOrderPosition ; rdfs:label "Liberty (privilege)" .
+l1:NoRight    a owl:Class ; rdfs:subClassOf l1:FirstOrderPosition ; rdfs:label "No-right" .
+l1:Power      a owl:Class ; rdfs:subClassOf l1:SecondOrderPosition ; rdfs:label "Power" .
+l1:HohfeldLiability a owl:Class ; rdfs:subClassOf l1:SecondOrderPosition ; rdfs:label "Liability" ;
+    rdfs:comment "Hohfeldian liability (susceptibility to a power) — disambiguated (B.2/A.3.2) from the tort/colloquial 'liability' that Layer-5 domain vocab introduces." .
+l1:Immunity   a owl:Class ; rdfs:subClassOf l1:SecondOrderPosition ; rdfs:label "Immunity" .
+l1:Disability a owl:Class ; rdfs:subClassOf l1:SecondOrderPosition ; rdfs:label "Disability" .
+
+# The eight leaf positions are pairwise disjoint (B.2).
+[] a owl:AllDisjointClasses ; owl:members
+   ( l1:ClaimRight l1:Duty l1:Liberty l1:NoRight
+     l1:Power l1:HohfeldLiability l1:Immunity l1:Disability ) .
+
+# A type of legal relation a second-order position can alter (range of concernsRelation).
+l1:LegalRelationType a owl:Class ; rdfs:subClassOf l0:Universal ;
+    rdfs:label "Legal relation type" ;
+    rdfs:comment "A type of legal relation that a second-order position (power/immunity…) alters." .
+
+# Action model (Layer 1 A.5; subclasses of l0:Event)
+l1:Action a owl:Class ; rdfs:subClassOf l0:Event ; rdfs:label "Action" .
+l1:Act       a owl:Class ; rdfs:subClassOf l1:Action ; rdfs:label "Act (volitional)" .
+l1:Omission  a owl:Class ; rdfs:subClassOf l1:Action ; rdfs:label "Omission (forbearance)" .
+l1:QuasiAct  a owl:Class ; rdfs:subClassOf l1:Action ; rdfs:label "Quasi-act (non-volitional position change)" .
+l1:ActType a owl:Class ; rdfs:subClassOf l0:Universal ; rdfs:label "Act-type" .
+
+# Layer 1 properties
+l1:hasRightHolder a owl:ObjectProperty ; rdfs:subPropertyOf l0:mediates ;
+    rdfs:domain l1:LegalPosition ; rdfs:range l1:LegalAgent ; rdfs:label "has right-holder" .
+l1:hasDutyBearer a owl:ObjectProperty ; rdfs:subPropertyOf l0:mediates ;
+    rdfs:domain l1:LegalPosition ; rdfs:range l1:LegalAgent ; rdfs:label "has duty-bearer" .
+l1:concernsActType a owl:ObjectProperty ;
+    rdfs:domain l1:FirstOrderPosition ; rdfs:range l1:ActType ; rdfs:label "concerns act-type" .
+l1:concernsRelation a owl:ObjectProperty ;
+    rdfs:domain l1:SecondOrderPosition ; rdfs:range l1:LegalRelationType ;
+    rdfs:label "concerns relation" ;
+    rdfs:comment "What a second-order position alters (B.3)." .
+l1:complementOf a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:domain l1:ActType ; rdfs:range l1:ActType ; rdfs:label "complement of (refraining-from type)" .
+l1:correlativeOf a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:domain l1:LegalPosition ; rdfs:range l1:LegalPosition ;
+    rdfs:label "correlative of" ;
+    rdfs:comment "The uniform Hohfeldian correlativity (biconditional). E.g. ClaimRight <-> Duty." .
+# Opposition is NON-uniform (A.4.2, the highest-risk error to avoid): the first-order diagonal is
+# DUALITY (double negation over not-phi); the second-order diagonal is CONTRADICTORINESS (single
+# negation). These typed relations are declared here; the not-phi duality biconditionals are enforced
+# operationally in the reasoning layer (B.1/B.4), not in OWL-DL.
+l1:dualOf a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:domain l1:FirstOrderPosition ; rdfs:range l1:FirstOrderPosition ;
+    rdfs:label "dual of" ;
+    rdfs:comment "First-order diagonal: Liberty(phi) = not Duty(not-phi); No-right(phi) = not ClaimRight(not-phi)." .
+l1:contradictoryOf a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:domain l1:SecondOrderPosition ; rdfs:range l1:SecondOrderPosition ;
+    rdfs:label "contradictory of" ;
+    rdfs:comment "Second-order diagonal (single negation): Power<->Disability, Immunity<->Liability (B.4)." .
+
+# Event-typed life-cycle relations (Layer 1 A.6; persistence delegated to Layer 2)
+l1:creates a owl:ObjectProperty ;
+    rdfs:domain l0:Event ; rdfs:range l1:LegalPosition ; rdfs:label "creates" ;
+    skos:closeMatch gufo:wasCreatedIn .
+l1:extinguishes a owl:ObjectProperty ;
+    rdfs:domain l0:Event ; rdfs:range l1:LegalPosition ; rdfs:label "extinguishes" ;
+    skos:closeMatch gufo:wasTerminatedIn .
+l1:transfers a owl:ObjectProperty ;
+    rdfs:domain l0:Event ; rdfs:range l1:LegalPosition ; rdfs:label "transfers" ;
+    rdfs:comment "Sugar for extinguish-one + create-correlative, linked by one event." .
+
+# Correlativity axioms (A.4.1/B.4): all four Hohfeldian pairs, both directions.
+l1:ClaimRight rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:Duty ] .
+l1:Duty rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:ClaimRight ] .
+l1:Liberty rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:NoRight ] .
+l1:NoRight rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:Liberty ] .
+l1:Power rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:HohfeldLiability ] .
+l1:HohfeldLiability rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:Power ] .
+l1:Immunity rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:Disability ] .
+l1:Disability rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l1:correlativeOf ; owl:someValuesFrom l1:Immunity ] .
+
+# =====================================================================
+#  LAYER 2 — NORMS, RULES, SOURCES, TEMPORAL
+# =====================================================================
+
+l2:Norm a owl:Class ;
+    rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Norm" ;
+    rdfs:comment "Anchorable to the provision expressing it (isomorphism)." .
+
+l2:ConstitutiveNorm a owl:Class ; rdfs:subClassOf l2:Norm ; rdfs:label "Constitutive norm" ;
+    rdfs:comment "Counts-as / definitional. Head is NON-deontic (enforced by SHACL)." .
+l2:PrescriptiveNorm a owl:Class ; rdfs:subClassOf l2:Norm ; rdfs:label "Prescriptive norm" .
+l2:TechnicalNorm a owl:Class ; rdfs:subClassOf l2:Norm ; rdfs:label "Technical norm" .
+l2:ConstitutiveNorm owl:disjointWith l2:PrescriptiveNorm .
+l2:PrescriptiveNorm owl:disjointWith l2:TechnicalNorm .
+l2:ConstitutiveNorm owl:disjointWith l2:TechnicalNorm .
+
+# Deontic operators as species of prescriptive norm
+l2:Obligation a owl:Class ; rdfs:subClassOf l2:PrescriptiveNorm ; rdfs:label "Obligation" .
+l2:Prohibition a owl:Class ; rdfs:subClassOf l2:PrescriptiveNorm ; rdfs:label "Prohibition" .
+l2:Permission a owl:Class ; rdfs:subClassOf l2:PrescriptiveNorm ; rdfs:label "Permission" .
+l2:WeakPermission a owl:Class ; rdfs:subClassOf l2:Permission ; rdfs:label "Weak permission" ;
+    rdfs:comment "Mere absence of a contrary obligation; no defeat force." .
+l2:StrongPermission a owl:Class ; rdfs:subClassOf l2:Permission ; rdfs:label "Strong permission" ;
+    rdfs:comment "Explicit exception/derogation; defeats a contrary obligation by UNDERCUTTING the rule that would impose it (A.6.5)." .
+l2:WeakPermission owl:disjointWith l2:StrongPermission .   # B.2: weak and strong permission are disjoint
+
+# Override (A.6.4): an explicitly-stated precedence between two norms; explicit overrides beat the
+# derived orderings (lex superior/specialis/posterior).
+l2:Override a owl:Class ; rdfs:subClassOf l4:Anchorable ; rdfs:label "Override" ;
+    rdfs:comment "A stated precedence: overridingNorm defeats overriddenNorm. Explicit > derived (A.6.4)." .
+l2:overridingNorm a owl:ObjectProperty ; rdfs:domain l2:Override ; rdfs:range l2:Norm ;
+    rdfs:label "overriding norm" .
+l2:overriddenNorm a owl:ObjectProperty ; rdfs:domain l2:Override ; rdfs:range l2:Norm ;
+    rdfs:label "overridden norm" .
+
+# Rules and defeasibility
+l2:Rule a owl:Class ; rdfs:label "Rule" .
+l2:StrictRule a owl:Class ; rdfs:subClassOf l2:Rule ; rdfs:label "Strict rule" .
+l2:DefeasibleRule a owl:Class ; rdfs:subClassOf l2:Rule ; rdfs:label "Defeasible rule" .
+l2:StrictRule owl:disjointWith l2:DefeasibleRule .
+
+# Sources and temporal (LRMoo)
+l2:Source a owl:Class ; rdfs:subClassOf l0:SocialObject ; rdfs:label "Legal source" .
+l2:NormWork a owl:Class ; rdfs:subClassOf l0:SocialObject ; rdfs:label "Norm Work (persistent normative identity)" .
+l2:TemporalVersion a owl:Class ; rdfs:label "Temporal version (a dated Expression of a norm)" .
+
+# Layer 2 properties
+l2:hasBearer a owl:ObjectProperty ;
+    rdfs:domain l2:PrescriptiveNorm ; rdfs:range l1:LegalAgent ; rdfs:label "has bearer" .
+l2:hasAuxiliaryParty a owl:ObjectProperty ;
+    rdfs:domain l2:PrescriptiveNorm ; rdfs:range l1:LegalAgent ; rdfs:label "has auxiliary party" .
+l2:qualifiesActType a owl:ObjectProperty ;
+    rdfs:domain l2:PrescriptiveNorm ; rdfs:range l1:ActType ; rdfs:label "qualifies act-type" .
+l2:confersPosition a owl:ObjectProperty ;
+    rdfs:domain l2:Norm ; rdfs:range l1:LegalPosition ; rdfs:label "confers position" .
+l2:removesPosition a owl:ObjectProperty ;
+    rdfs:domain l2:Norm ; rdfs:range l1:LegalPosition ; rdfs:label "removes position" .
+l2:operationalisedBy a owl:ObjectProperty ;
+    rdfs:domain l2:Norm ; rdfs:range l2:Rule ; rdfs:label "operationalised by" .
+l2:expressedBy a owl:ObjectProperty ;
+    rdfs:domain l2:Norm ; rdfs:range l4:StructuralUnit ;
+    rdfs:label "expressed by" ; rdfs:comment "Isomorphism: the provision expressing the norm." .
+l2:appliesIn a owl:ObjectProperty ;
+    rdfs:domain l2:Norm ; rdfs:range l0:Situation ;
+    rdfs:label "applies in" ; rdfs:comment "The factual situation a norm is applied to (Seam 8)." .
+l2:hasTemporalVersion a owl:ObjectProperty ;
+    rdfs:domain l2:NormWork ; rdfs:range l2:TemporalVersion ; rdfs:label "has temporal version" .
+
+# commitsToValue: declared here (it is a property of a norm). Its RANGE
+# class l25:Value is introduced in Phase 2 (Layer 2.5); left unstated in v0.1.
+l2:commitsToValue a owl:ObjectProperty ;
+    rdfs:domain l2:PrescriptiveNorm ;
+    rdfs:range l25:Value ;
+    rdfs:label "commits to value" ;
+    rdfs:comment "The value(s) a (PrincipleLike) norm promotes/protects. Consumed by Layer 2.5's inbound axiom; population is Layer 5 content." .
+
+# Annotation properties (configuration carried from Layer 5)
+l2:governanceMode a owl:AnnotationProperty ; rdfs:label "governance mode" ;
+    rdfs:comment "Value in {RuleLike, PrincipleLike}. Routes conflict to orderings or to balancing. Set in L5." .
+l2:sourceRank a owl:AnnotationProperty ; rdfs:label "source rank" ;
+    rdfs:comment "Abstract rank for lex superior; concrete values from L5." .
+l2:validityStart a owl:DatatypeProperty ;
+    rdfs:domain l2:TemporalVersion ; rdfs:range xsd:date ; rdfs:label "validity start" ;
+    rdfs:comment "The COMMENCEMENT date of this version (not enactment): when it came into force." .
+l2:validityEnd a owl:DatatypeProperty ;
+    rdfs:domain l2:TemporalVersion ; rdfs:range xsd:date ; rdfs:label "validity end" ;
+    rdfs:comment "When this version ceased to be in force (amendment or repeal). Open end = still in force." .
+# Temporal override inputs (Reasoning Engines Build Plans §3.1): retroactivity + transitional windows.
+l2:enactmentDate a owl:DatatypeProperty ;
+    rdfs:domain l2:TemporalVersion ; rdfs:range xsd:date ; rdfs:label "enactment date" ;
+    rdfs:comment "Informational: when enacted (may precede commencement = validityStart)." .
+l2:retroactiveTo a owl:DatatypeProperty ;
+    rdfs:domain l2:TemporalVersion ; rdfs:range xsd:date ; rdfs:label "retroactive to" ;
+    rdfs:comment "This version applies to conduct on/after this date even though it commenced later." .
+l2:transitionalStart a owl:DatatypeProperty ;
+    rdfs:domain l2:TemporalVersion ; rdfs:range xsd:date ; rdfs:label "transitional window start" .
+l2:transitionalEnd a owl:DatatypeProperty ;
+    rdfs:domain l2:TemporalVersion ; rdfs:range xsd:date ; rdfs:label "transitional window end" ;
+    rdfs:comment "A transitional rule: this version governs conduct within [transitionalStart, transitionalEnd]." .
+
+# Bridge axiom (illustrative): an obligation toward an act-type confers a duty.
+# Full norm->position population is an extraction/engine concern; this records intent.
+l2:Obligation rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l2:confersPosition ; owl:someValuesFrom l1:Duty ] .
+
+# =====================================================================
+#  LAYER 4 — DOCUMENT & DISCOURSE  (Akoma Ntoso / RRL)
+# =====================================================================
+
+l4:Anchorable a owl:Class ;
+    rdfs:label "Anchorable element" ;
+    rdfs:comment "Anything that must trace to a source span: L1 positions, L2 norms, L2.5 value-effects, and L3 arguments." .
+
+l4:Document a owl:Class ; rdfs:subClassOf l0:SocialObject ; rdfs:label "Document" .
+l4:StructuralUnit a owl:Class ; rdfs:label "Structural unit (nested; stable URI)" .
+l4:TextSpan a owl:Class ; rdfs:label "Text span (anchor/citation target)" .
+l4:RhetoricalRole a owl:Class ; rdfs:label "Rhetorical role (inventory in L5)" .
+l4:Voice a owl:Class ; rdfs:label "Voice (unit of attribution within a document)" .
+l4:Citation a owl:Class ; rdfs:label "Citation (typed reference)" .
+l4:Judge a owl:Class ; rdfs:subClassOf l0:Agent ; rdfs:label "Judge" .
+
+l4:Document owl:disjointWith l4:StructuralUnit .
+l4:StructuralUnit owl:disjointWith l4:TextSpan .
+l4:TextSpan owl:disjointWith l4:Voice .
+l4:Document owl:disjointWith l4:TextSpan .         # B.2: the four L4 classes are pairwise disjoint
+l4:Document owl:disjointWith l4:Voice .
+l4:StructuralUnit owl:disjointWith l4:Voice .
+
+# Layer 4 properties
+l4:hasParent a owl:ObjectProperty ;
+    rdfs:domain l4:StructuralUnit ; rdfs:range l4:StructuralUnit ; rdfs:label "has parent" .
+l4:hasChild a owl:ObjectProperty ; owl:inverseOf l4:hasParent ;
+    rdfs:domain l4:StructuralUnit ; rdfs:range l4:StructuralUnit ; rdfs:label "has child" .
+l4:anchoredTo a owl:ObjectProperty ;
+    rdfs:domain l4:Anchorable ; rdfs:range l4:TextSpan ;
+    rdfs:label "anchored to" ;
+    rdfs:comment "MANDATORY on every extracted element (enforced by SHACL minCount 1). For an l3:Argument (Phase 2) the anchor is its conclusion's span." .
+l4:cites a owl:ObjectProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:label "cites" ;
+    rdfs:comment "Typed reference from a span to another Document/StructuralUnit; resolves via FRBR URI." .
+
+# Grounding vocabulary (R1, Reasoning Engines Build Plans §2.1): written back onto each l4:Citation
+# by the citation-grounding stage. Records the resolve/retrieve/verify outcome for the human gate.
+l4:Citation rdfs:comment "A typed reference the grounding stage resolves, retrieves and verifies (R1)." .
+l4:groundingStatus a owl:AnnotationProperty ; rdfs:label "grounding status" ;
+    rdfs:comment "{grounded|unresolved|source-unavailable|mischaracterised|unverifiable}." .
+l4:characterisationCheck a owl:AnnotationProperty ; rdfs:label "characterisation check" ;
+    rdfs:comment "{supported|contradicted|not-addressed} — the faithfulness verdict on the court's use." .
+l4:groundingNote a owl:AnnotationProperty ; rdfs:label "grounding note" ;
+    rdfs:comment "Short human-readable reason, for the verification UI." .
+l4:resolvedSource a owl:ObjectProperty ;
+    rdfs:domain l4:Citation ; rdfs:range l4:Document ; rdfs:label "resolved source" .
+l4:retrievedSpan a owl:ObjectProperty ;
+    rdfs:domain l4:Citation ; rdfs:range l4:TextSpan ; rdfs:label "retrieved span" .
+l4:citationProposition a owl:DatatypeProperty ;
+    rdfs:domain l4:Citation ; rdfs:range xsd:string ; rdfs:label "citation proposition" ;
+    rdfs:comment "The proposition the judgment attaches to this authority (what is checked)." .
+l4:citationText a owl:DatatypeProperty ;
+    rdfs:domain l4:Citation ; rdfs:range xsd:string ; rdfs:label "citation text" ;
+    rdfs:comment "The raw citation string as it appears (neutral citation / statute+section)." .
+
+# Text-span addressing (amendment A4): AKN eId + W3C-Web-Annotation text-quote selector.
+# An anchor locates by structural id + exact quote (+ optional prefix/suffix context),
+# NOT by fragile character offsets, so it survives re-ingestion / whitespace changes.
+# charStart/charEnd are an OPTIONAL derived cache only, never the source of truth.
+l4:aknEId a owl:DatatypeProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:range xsd:string ; rdfs:label "AKN eId" ;
+    rdfs:comment "Akoma Ntoso element id (eId) of the unit the quote sits in, e.g. 'para_12'." .
+l4:exactQuote a owl:DatatypeProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:range xsd:string ; rdfs:label "exact quote" ;
+    rdfs:comment "The exact source text the span selects (human verification + re-location)." .
+l4:spanPrefix a owl:DatatypeProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:range xsd:string ; rdfs:label "span prefix" ;
+    rdfs:comment "Text immediately preceding the quote, to disambiguate repeated quotes." .
+l4:spanSuffix a owl:DatatypeProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:range xsd:string ; rdfs:label "span suffix" .
+l4:inDocument a owl:ObjectProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:range l4:Document ; rdfs:label "in document" ;
+    rdfs:comment "The source Document a span belongs to (FRBR-identified). The eId locates it within that document." .
+l4:charStart a owl:DatatypeProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "char start (derived, optional)" .
+l4:charEnd a owl:DatatypeProperty ;
+    rdfs:domain l4:TextSpan ; rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "char end (derived, optional)" .
+l4:hasRhetoricalRole a owl:ObjectProperty ;
+    rdfs:range l4:RhetoricalRole ; rdfs:label "has rhetorical role" .
+l4:spokenByVoice a owl:ObjectProperty ;
+    rdfs:domain l4:StructuralUnit ; rdfs:range l4:Voice ; rdfs:label "spoken by voice" .
+l4:authoredBy a owl:ObjectProperty ;
+    rdfs:domain l4:Voice ; rdfs:range l4:Judge ; rdfs:label "authored by" .
+l4:voiceRelates a owl:ObjectProperty ;
+    rdfs:domain l4:Voice ; rdfs:range l4:Voice ; rdfs:label "voice relates (agreement/disagreement)" .
+
+# Annotation properties
+l4:unitRole a owl:AnnotationProperty ; rdfs:label "unit role" ;
+    rdfs:comment "{header|body|opinion|order|...}; inventory in L5." .
+l4:voiceType a owl:AnnotationProperty ; rdfs:label "voice type" ;
+    rdfs:comment "{majority|plurality|concurrence|dissent|perCuriam}; inventory in L5." .
+l4:bindingStatus a owl:AnnotationProperty ; rdfs:label "binding status" ;
+    rdfs:comment "{ratio|obiter|persuasive}; set via configured ratio test (L5)." .
+l4:citationType a owl:AnnotationProperty ; rdfs:label "citation type" ;
+    rdfs:comment "{applies|distinguishes|overrules|quotes|...}; refined in L5." .
+
+# =====================================================================
+#  LAYER 2.5 — VALUES & TELEOLOGY  (five contentless classes + attribution)
+# =====================================================================
+
+l25:Value a owl:Class ;
+    rdfs:label "Value" ;
+    rdfs:comment "An abstract good the law may serve. Contentless here; named values are L5 content." .
+
+l25:ValueEffect a owl:Class ;
+    rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Value effect" ;
+    rdfs:comment "A promotion or demotion of a value by a fact, rule, act or outcome. Anchorable to source (fix)." .
+
+l25:ValueConflict a owl:Class ;
+    rdfs:label "Value conflict" ;
+    rdfs:comment "Two or more value-effects with opposing direction on linked values." .
+
+l25:ValuePreference a owl:Class ;
+    rdfs:label "Value preference" ;
+    rdfs:comment "A contextual preference of one value over another. MUST be attributed (SHACL)." .
+
+l25:BalancingDecision a owl:Class ;
+    rdfs:label "Balancing decision" ;
+    rdfs:comment "A resolution of a value-conflict by a voice. MUST be attributed (SHACL)." .
+
+l25:WeightAssessment a owl:Class ;
+    rdfs:label "Weight assessment" ;
+    rdfs:comment "Triadic judgments (light/moderate/serious) recorded, NOT computed. No arithmetic across values." .
+
+l25:BalancingProcedure a owl:Class ;
+    rdfs:label "Balancing procedure" ;
+    rdfs:comment "A configured test (proportionality / scrutiny / reasonableness). Structure is L5." .
+
+# Layer 2.5 properties
+l25:affectsValue a owl:ObjectProperty ;
+    rdfs:domain l25:ValueEffect ; rdfs:range l25:Value ; rdfs:label "affects value" .
+l25:effectSource a owl:ObjectProperty ;
+    rdfs:domain l25:ValueEffect ; rdfs:range l0:Particular ;
+    rdfs:label "effect source" ;
+    rdfs:comment "What produces the effect: a fact, a Rule, an Act, or an outcome." .
+l25:conflictingEffects a owl:ObjectProperty ;
+    rdfs:domain l25:ValueConflict ; rdfs:range l25:ValueEffect ;
+    rdfs:label "conflicting effects" ; rdfs:comment "The colliding effects (>= 2; enforced by SHACL)." .
+l25:prefers a owl:ObjectProperty ;
+    rdfs:domain l25:ValuePreference ; rdfs:range l25:Value ; rdfs:label "prefers" .
+l25:over a owl:ObjectProperty ;
+    rdfs:domain l25:ValuePreference ; rdfs:range l25:Value ; rdfs:label "over" .
+l25:attributedTo a owl:ObjectProperty ;
+    rdfs:label "attributed to" ;
+    rdfs:comment "ValuePreference/BalancingDecision -> a Layer 4 Voice or a Layer 2 Source. MANDATORY (SHACL)." .
+l25:resolves a owl:ObjectProperty ;
+    rdfs:domain l25:BalancingDecision ; rdfs:range l25:ValueConflict ; rdfs:label "resolves" .
+l25:prevailingPreference a owl:ObjectProperty ;
+    rdfs:domain l25:BalancingDecision ; rdfs:range l25:ValuePreference ; rdfs:label "prevailing preference" .
+l25:determinesPosition a owl:ObjectProperty ;
+    rdfs:domain l25:BalancingDecision ; rdfs:range l1:LegalPosition ;
+    rdfs:label "determines position" ; rdfs:comment "Which L1 position prevails as a result." .
+l25:underProcedure a owl:ObjectProperty ;
+    rdfs:domain l25:BalancingDecision ; rdfs:range l25:BalancingProcedure ; rdfs:label "under procedure" .
+l25:obtainsIn a owl:ObjectProperty ;
+    rdfs:range l0:Situation ;
+    rdfs:label "obtains in" ;
+    rdfs:comment "ValueConflict/BalancingDecision -> the Situation it is relative to (Seam 8)." .
+l25:procedureFactor a owl:DatatypeProperty ;
+    rdfs:domain l25:BalancingProcedure ; rdfs:range xsd:string ;
+    rdfs:label "procedure factor" ;
+    rdfs:comment "A named factor of a configured balancing test (L5 content), e.g. an s36 factor." .
+l25:burdenOn a owl:DatatypeProperty ;
+    rdfs:domain l25:BalancingProcedure ; rdfs:range xsd:string ;
+    rdfs:label "burden on" ;
+    rdfs:comment "Who bears the burden under this procedure (L5 content), e.g. 'party_defending_limitation'." .
+
+# Triadic weight judgments (recorded, not computed)
+l25:interferenceIntensity a owl:AnnotationProperty ; rdfs:label "interference intensity" ;
+    rdfs:comment "{light|moderate|serious} — a judgment, not a number." .
+l25:abstractWeight a owl:AnnotationProperty ; rdfs:label "abstract weight" ;
+    rdfs:comment "{light|moderate|serious}." .
+l25:epistemicReliability a owl:AnnotationProperty ; rdfs:label "epistemic reliability" ;
+    rdfs:comment "{reliable|plausible|not-evidently-false}." .
+
+# =====================================================================
+#  LAYER 3 — ARGUMENT STRUCTURE  (AIF / Toulmin / Walton / HYPO-CATO)
+# =====================================================================
+
+l3:Node a owl:Class ; rdfs:label "AIF node" .
+l3:INode a owl:Class ; rdfs:subClassOf l3:Node ; rdfs:label "Information node (I-node)" .
+l3:SNode a owl:Class ; rdfs:subClassOf l3:Node ; rdfs:label "Scheme node (S-node)" .
+l3:INode owl:disjointWith l3:SNode .
+l3:RANode a owl:Class ; rdfs:subClassOf l3:SNode ; rdfs:label "Inference node (RA — applied scheme)" .
+l3:CANode a owl:Class ; rdfs:subClassOf l3:SNode ; rdfs:label "Conflict node (CA — rebut/undercut/undermine)" .
+l3:PANode a owl:Class ; rdfs:subClassOf l3:SNode ; rdfs:label "Preference node (PA)" .
+l3:RANode owl:disjointWith l3:CANode .
+l3:CANode owl:disjointWith l3:PANode .
+l3:RANode owl:disjointWith l3:PANode .
+
+# I-node subtypes (B.2): claim / premise / data / fact / exception / conclusion.
+l3:Claim a owl:Class ; rdfs:subClassOf l3:INode ; rdfs:label "Claim" .
+l3:Premise a owl:Class ; rdfs:subClassOf l3:INode ; rdfs:label "Premise" .
+l3:Datum a owl:Class ; rdfs:subClassOf l3:INode ; rdfs:label "Datum" .
+l3:Fact a owl:Class ; rdfs:subClassOf l3:INode ; rdfs:label "Fact" .
+l3:Exception a owl:Class ; rdfs:subClassOf l3:INode ; rdfs:label "Exception" .
+l3:Conclusion a owl:Class ; rdfs:subClassOf l3:INode ; rdfs:label "Conclusion" .
+
+# CA-node subtypes (B.2): the three Layer-2 defeat types, pairwise disjoint.
+l3:Rebut a owl:Class ; rdfs:subClassOf l3:CANode ; rdfs:label "Rebutting attack" .
+l3:Undercut a owl:Class ; rdfs:subClassOf l3:CANode ; rdfs:label "Undercutting attack" .
+l3:Undermine a owl:Class ; rdfs:subClassOf l3:CANode ; rdfs:label "Undermining attack" .
+[] a owl:AllDisjointClasses ; owl:members ( l3:Rebut l3:Undercut l3:Undermine ) .
+
+l3:Argument a owl:Class ;
+    rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Argument (unit)" ;
+    rdfs:comment "An RA-node with its premise I-nodes and conclusion I-node. Anchor = conclusion's span; voice = asserting unit's voice. Single-valued for L4 (fix, Seam 5)." .
+
+l3:Scheme a owl:Class ; rdfs:subClassOf l0:Universal ; rdfs:label "Argumentation scheme (~12 Walton schemes)" .
+l3:CriticalQuestion a owl:Class ; rdfs:label "Critical question" .
+l3:ToulminRole a owl:Class ; rdfs:label "Toulmin role" .
+l3:Factor a owl:Class ; rdfs:subClassOf l4:Anchorable ; rdfs:label "Factor (CATO; boolean; favours a party)" .
+l3:Dimension a owl:Class ; rdfs:subClassOf l4:Anchorable ; rdfs:label "Dimension (HYPO; ranged, with a switching point)" .
+l3:Issue a owl:Class ; rdfs:label "Issue (groups factors that bear on one question)" .
+l3:CaseComparison a owl:Class ; rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Case comparison (analogise/distinguish a precedent by factors)" .
+
+# HYPO/CATO factor & case-comparison machinery (A.6). favoursParty/servesValue are declared below.
+l3:bearsOnIssue a owl:ObjectProperty ; rdfs:domain l3:Factor ; rdfs:range l3:Issue ;
+    rdfs:label "bears on issue" .
+l3:comparisonType a owl:DatatypeProperty ; rdfs:domain l3:CaseComparison ; rdfs:range xsd:string ;
+    rdfs:label "comparison type" ; rdfs:comment "analogise | distinguish." .
+l3:comparedCase a owl:ObjectProperty ; rdfs:domain l3:CaseComparison ; rdfs:range l4:Document ;
+    rdfs:label "compared case" .
+l3:sharedFactor a owl:ObjectProperty ; rdfs:domain l3:CaseComparison ; rdfs:range l3:Factor ;
+    rdfs:label "shared factor (basis of analogy)" .
+l3:distinguishingFactor a owl:ObjectProperty ; rdfs:domain l3:CaseComparison ; rdfs:range l3:Factor ;
+    rdfs:label "distinguishing factor (basis of distinction)" .
+l3:comparisonSupports a owl:ObjectProperty ; rdfs:domain l3:CaseComparison ; rdfs:range l3:RANode ;
+    rdfs:label "comparison supports (the precedent inference it bears on)" .
+
+# Layer 3 properties
+l3:premiseOf a owl:ObjectProperty ;
+    rdfs:domain l3:INode ; rdfs:range l3:RANode ; rdfs:label "premise of" .
+l3:conclusionOf a owl:ObjectProperty ;
+    rdfs:domain l3:INode ; rdfs:range l3:RANode ; rdfs:label "conclusion of" .
+l3:hasRANode a owl:ObjectProperty ;
+    rdfs:domain l3:Argument ; rdfs:range l3:RANode ; rdfs:label "has RA-node" .
+l3:hasConclusion a owl:ObjectProperty ;
+    rdfs:domain l3:Argument ; rdfs:range l3:INode ; rdfs:label "has conclusion" .
+
+# --- Facts / evidence / rule-elements (P4-1a; D8a / D15 / D17 / D18) ---------------------------------
+# The factual substrate + the EXECUTABLE rule body. Per Option B (D15) a norm's conditions ARE its
+# RuleElements: the engine reasons over their SATISFACTION (a controlled vocabulary), not over free-text
+# fact literals; Facts/Evidence are the anchored BACKING for *why* an element is satisfied. Status/type
+# enums are AnnotationProperties (like l2:governanceMode, l25:interferenceIntensity) so they stay
+# invisible to the OWL-DL reasoner (no consistency risk). The new classes hang off l4:Anchorable (a
+# mixin), so mandatory anchoring is enforced by the existing sx:AnchoringShape — nothing floats free.
+
+l3:Evidence a owl:Class ; rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Evidence" ;
+    rdfs:comment "The evidentiary basis a finding of fact rests on (testimony/document/expert/…)." .
+l3:RuleElement a owl:Class ; rdfs:subClassOf l4:Anchorable ;
+    rdfs:label "Rule element" ;
+    rdfs:comment "A constituent condition of a norm. Elements form a rule-TREE via subElementOf + AND/OR connectives (D17/Walker); they ARE the norm's conditions (Option B, D15)." .
+l3:Fact rdfs:subClassOf l4:Anchorable .   # a Fact is also Anchorable (mandatory anchoring), as well as an INode
+
+# Fact payload
+l3:factLiteral a owl:DatatypeProperty ;
+    rdfs:domain l3:Fact ; rdfs:range xsd:string ; rdfs:label "fact literal" ;
+    rdfs:comment "The ground proposition as the court found it." .
+l3:factStatus a owl:AnnotationProperty ; rdfs:label "fact status" ;
+    rdfs:comment "{found | common-cause | disputed | assumed} — the court's stance on the fact." .
+l3:factType a owl:AnnotationProperty ; rdfs:label "fact type" ;
+    rdfs:comment "{adjudicative | legislative} — who-did-what vs legislative/social fact (e.g. deterrence)." .
+
+# Evidence wiring
+l3:evidenceType a owl:AnnotationProperty ; rdfs:label "evidence type" ;
+    rdfs:comment "{testimony | document | expert | empirical | record}." .
+l3:establishesFact a owl:ObjectProperty ;
+    rdfs:domain l3:Evidence ; rdfs:range l3:Fact ; rdfs:label "establishes fact" .
+l3:supportedByEvidence a owl:ObjectProperty ;
+    rdfs:domain l3:Fact ; rdfs:range l3:Evidence ; rdfs:label "supported by evidence" .
+
+# Rule-element structure (the rule-tree) + the court's per-element finding
+l3:elementOf a owl:ObjectProperty ;
+    rdfs:domain l3:RuleElement ; rdfs:range l2:Norm ; rdfs:label "element of" ;
+    rdfs:comment "The norm whose condition this element is (the projection reads these as the norm's body)." .
+l3:subElementOf a owl:ObjectProperty ;
+    rdfs:domain l3:RuleElement ; rdfs:range l3:RuleElement ; rdfs:label "sub-element of (nesting)" .
+l3:satisfiedByFact a owl:ObjectProperty ;
+    rdfs:domain l3:RuleElement ; rdfs:range l3:Fact ; rdfs:label "satisfied by fact" ;
+    rdfs:comment "The anchored finding(s) by which the court satisfied this element." .
+l3:connective a owl:AnnotationProperty ; rdfs:label "connective" ;
+    rdfs:comment "{AND | OR} — how this element's sub-elements combine (necessary conjunct vs disjunction)." .
+l3:limbType a owl:AnnotationProperty ; rdfs:label "limb type" ;
+    rdfs:comment "{threshold | proportionality} — RuleLike threshold limb vs PrincipleLike weighed factor (D17/D18)." .
+l3:elementStatus a owl:AnnotationProperty ; rdfs:label "element status" ;
+    rdfs:comment "Threshold limbs: {satisfied | not_satisfied | addressed (discussed, no finding either way) | not_addressed}. Proportionality factors are WEIGHED via l25:interferenceIntensity/abstractWeight, NOT this (D18 limb-typed)." .
+l3:appliesScheme a owl:ObjectProperty ;
+    rdfs:domain l3:RANode ; rdfs:range l3:Scheme ; rdfs:label "applies scheme" .
+l3:hasCriticalQuestion a owl:ObjectProperty ;
+    rdfs:domain l3:Scheme ; rdfs:range l3:CriticalQuestion ; rdfs:label "has critical question" .
+l3:attacks a owl:ObjectProperty ;
+    rdfs:domain l3:CANode ; rdfs:range l3:Node ; rdfs:label "attacks" .
+l3:prefersNode a owl:ObjectProperty ;
+    rdfs:domain l3:PANode ; rdfs:range l3:Node ; rdfs:label "prefers (PA resolution)" .
+l3:hasToulminRole a owl:ObjectProperty ;
+    rdfs:range l3:ToulminRole ; rdfs:label "has Toulmin role" .
+l3:concernsPosition a owl:ObjectProperty ;
+    rdfs:domain l3:INode ; rdfs:range l1:LegalPosition ; rdfs:label "concerns position" .
+l3:servesValue a owl:ObjectProperty ;
+    rdfs:range l25:Value ; rdfs:label "serves value" ;
+    rdfs:comment "Factor/Issue -> Value: the factor-hierarchy-to-value bridge." .
+l3:advancedByVoice a owl:ObjectProperty ;
+    rdfs:domain l3:Argument ; rdfs:range l4:Voice ;
+    rdfs:label "advanced by voice" ;
+    rdfs:comment "Shared voice notion (same referent as l25:attributedTo)." .
+
+# cqType and defeatStatus (the burden-of-proof fix, Seam 2)
+l3:cqType a owl:AnnotationProperty ; rdfs:label "critical-question type" ;
+    rdfs:comment "{presumption|exception}." .
+l3:defeatStatus a owl:AnnotationProperty ; rdfs:label "defeat status" ;
+    rdfs:comment "Set by cqType: presumption -> succeeds-unless-proponent-backs; exception -> succeeds-only-if-questioner-grounds. Read by the ASPIC+ engine." .
+l3:favoursParty a owl:AnnotationProperty ; rdfs:label "favours party" .
+
+# A scheme application is a defeasible rule (Layer 2 bridge)
+l3:RANode rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty l3:appliesScheme ; owl:someValuesFrom l3:Scheme ] .
+
+# =====================================================================
+#  Stage-3 gate terms (D-S3.1 / D-S3.3, 2026-12-19). These make engine-consumed structure visible
+#  in RDF so the SHACL gate validates what the reasoning engines actually read. Annotation properties
+#  are invisible to the OWL-DL reasoner (no consistency risk), like l3:factStatus above.
+# =====================================================================
+l3:attackSource a owl:ObjectProperty ;
+    rdfs:domain l3:CANode ; rdfs:range l3:Node ; rdfs:label "attack source (AIF conflicting node)" ;
+    rdfs:comment "The node a CA-node's attack originates from (the attacker); l3:attacks is the target." .
+l25:effectDirection a owl:AnnotationProperty ; rdfs:label "effect direction" ;
+    rdfs:comment "{promote | demote} — canonical direction of a ValueEffect (a limiting effect is a demotion)." .
+l25:hasWeightAssessment a owl:ObjectProperty ;
+    rdfs:domain l25:BalancingDecision ; rdfs:range l25:WeightAssessment ;
+    rdfs:label "has weight assessment" .
+l4:rhetoricalRole a owl:AnnotationProperty ; rdfs:label "rhetorical role" ;
+    rdfs:comment "The assembly-assigned rhetorical role of an I-node (the closed vocabulary assembly.ROLE_SET)." .

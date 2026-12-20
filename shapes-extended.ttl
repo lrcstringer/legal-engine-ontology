@@ -1,0 +1,298 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix l1:   <https://w3id.org/legal-engine/l1#> .
+@prefix l2:   <https://w3id.org/legal-engine/l2#> .
+@prefix l25:  <https://w3id.org/legal-engine/l25#> .
+@prefix l3:   <https://w3id.org/legal-engine/l3#> .
+@prefix l4:   <https://w3id.org/legal-engine/l4#> .
+@prefix sx:   <https://w3id.org/legal-engine/shapes/ext#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ============================================================
+# shapes-extended.ttl — the remaining shapes flagged "to add" in Compendium D2, plus the Stage-3
+# hardening shapes (D-S3.1 / D-S3.3 / D-S3.7, 2026-12-19). Load alongside shapes.ttl (both are passed
+# to the gate). Every property shape is a NAMED IRI (D-S3.8). The gate runs with inference="none"
+# (D-S3.4): sh:class means the referenced node is DECLARED in the graph with that type.
+#
+# BACKLOG ref: BACKLOG-2 (complete the SHACL library); docs/PIPELINE_HARDENING.md § Stage 3.
+# ============================================================
+
+# --- 1. Hohfeld correlativity completeness: the two remaining pairs, TYPED and in BOTH directions ---
+# Correlativity is symmetric, so the link may be stated on either side (correlativeOf or its inverse).
+
+sx:ImmunityCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:Immunity ;
+    sh:property sx:ImmunityCorrelativityShape-correlative .
+
+sx:ImmunityCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:Disability ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "An Immunity must state its correlative Disability (l1:correlativeOf)." .
+
+sx:DisabilityCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:Disability ;
+    sh:property sx:DisabilityCorrelativityShape-correlative .
+
+sx:DisabilityCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:Immunity ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "A Disability must state its correlative Immunity (l1:correlativeOf)." .
+
+sx:LibertyCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:Liberty ;
+    sh:property sx:LibertyCorrelativityShape-correlative .
+
+sx:LibertyCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:NoRight ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "A Liberty must state its correlative No-Right (l1:correlativeOf)." .
+
+sx:NoRightCorrelativityShape a sh:NodeShape ;
+    sh:targetClass l1:NoRight ;
+    sh:property sx:NoRightCorrelativityShape-correlative .
+
+sx:NoRightCorrelativityShape-correlative a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( l1:correlativeOf [ sh:inversePath l1:correlativeOf ] ) ] ;
+    sh:qualifiedValueShape [ sh:class l1:Liberty ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "A No-Right must state its correlative Liberty (l1:correlativeOf)." .
+
+# --- 2. Anchoring integrity: a TextSpan must carry a re-locatable selector (amendment A4) ---
+# (Complements the spine AnchoringShape, which requires elements to be anchoredTo a span;
+#  this requires the span ITSELF to carry the AKN eId + exact quote that re-locate it in
+#  the source. The exact quote is the human-verification primitive; char offsets are an
+#  optional derived cache and are intentionally NOT required.) D-S3.7: the eId must be a
+#  well-formed AKN id and the quote non-empty.
+sx:TextSpanSelectorShape a sh:NodeShape ;
+    sh:targetClass l4:TextSpan ;
+    sh:property sx:TextSpanSelectorShape-aknEId , sx:TextSpanSelectorShape-exactQuote .
+
+sx:TextSpanSelectorShape-aknEId a sh:PropertyShape ;
+    sh:path l4:aknEId ;
+    sh:minCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[A-Za-z0-9_.\\-]+$" ;
+    sh:message "A TextSpan must carry its AKN element id (l4:aknEId) to locate it structurally — a non-empty id of letters, digits, '_', '.', '-'." .
+
+sx:TextSpanSelectorShape-exactQuote a sh:PropertyShape ;
+    sh:path l4:exactQuote ;
+    sh:minCount 1 ;
+    sh:minLength 1 ;
+    sh:datatype xsd:string ;
+    sh:message "A TextSpan must carry the exact source quote (l4:exactQuote) for verification + re-location — non-empty." .
+
+# --- 3. Argument structure: an RA-node has exactly one conclusion and >= 1 premise, all DECLARED I-nodes ---
+# D-S3.1: these are what the ASPIC+ engine builds its rules from (premises -> conclusion); a reference
+# to a node that is not in the graph is an invented endpoint.
+sx:ArgumentConclusionShape a sh:NodeShape ;
+    sh:targetClass l3:RANode ;
+    sh:property sx:ArgumentConclusionShape-hasConclusion .
+
+sx:ArgumentConclusionShape-hasConclusion a sh:PropertyShape ;
+    sh:path l3:hasConclusion ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class l3:INode ;
+    sh:message "An RA-node (rule application) must have a conclusion (l3:hasConclusion): exactly one I-node declared in the graph." .
+
+sx:ArgumentPremiseShape a sh:NodeShape ;
+    sh:targetClass l3:RANode ;
+    sh:property sx:ArgumentPremiseShape-premises .
+
+sx:ArgumentPremiseShape-premises a sh:PropertyShape ;
+    sh:path [ sh:inversePath l3:premiseOf ] ;
+    sh:minCount 1 ;
+    sh:class l3:INode ;
+    sh:message "An RA-node must have at least one premise (an I-node declared in the graph, linked by l3:premiseOf)." .
+
+# --- 4. A CA-node (conflict application): exactly one attack type, an attacker and a target, all declared ---
+sx:ConflictAttacksShape a sh:NodeShape ;
+    sh:targetClass l3:CANode ;
+    sh:property sx:ConflictAttacksShape-attacks .
+
+sx:ConflictAttacksShape-attacks a sh:PropertyShape ;
+    sh:path l3:attacks ;
+    sh:minCount 1 ;
+    sh:class l3:Node ;
+    sh:message "A CA-node must attack at least one node (l3:attacks) declared in the graph." .
+
+sx:ConflictSourceShape a sh:NodeShape ;
+    sh:targetClass l3:CANode ;
+    sh:property sx:ConflictSourceShape-attackSource .
+
+sx:ConflictSourceShape-attackSource a sh:PropertyShape ;
+    sh:path l3:attackSource ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class l3:Node ;
+    sh:message "A CA-node must name exactly one attacker (l3:attackSource) declared in the graph." .
+
+sx:ConflictAttackTypeShape a sh:NodeShape ;
+    sh:targetClass l3:CANode ;
+    sh:xone ( [ sh:class l3:Rebut ] [ sh:class l3:Undercut ] [ sh:class l3:Undermine ] ) ;
+    sh:message "A CA-node must carry exactly one attack type (rebut | undercut | undermine)." .
+
+# --- 5. Temporal: a TemporalVersion must have a validity start ---
+sx:TemporalValidityStartShape a sh:NodeShape ;
+    sh:targetClass l2:TemporalVersion ;
+    sh:property sx:TemporalValidityStartShape-validityStart .
+
+sx:TemporalValidityStartShape-validityStart a sh:PropertyShape ;
+    sh:path l2:validityStart ;
+    sh:minCount 1 ;
+    sh:datatype xsd:date ;
+    sh:message "A TemporalVersion must carry a validityStart date (l2:validityStart)." .
+
+# --- 6. Value layer: a BalancingDecision must determine the legal position it resolves ---
+# (l25:determinesPosition has DOMAIN l25:BalancingDecision. A decision yields an operative L1 position;
+#  a bare dissent preference need not.)
+sx:DeterminesPositionShape a sh:NodeShape ;
+    sh:targetClass l25:BalancingDecision ;
+    sh:property sx:DeterminesPositionShape-determinesPosition .
+
+sx:DeterminesPositionShape-determinesPosition a sh:PropertyShape ;
+    sh:path l25:determinesPosition ;
+    sh:minCount 1 ;
+    sh:class l1:LegalPosition ;
+    sh:message "A BalancingDecision must determine the L1 legal position it resolves (l25:determinesPosition)." .
+
+# --- 7. Rhetorical role: the closed assembly vocabulary (D-S3.1). Kept in step with
+#        services/extraction/assembly.ROLE_SET by tests/test_shape_liveness.py. ---
+sx:RhetoricalRoleShape a sh:NodeShape ;
+    sh:targetSubjectsOf l4:rhetoricalRole ;
+    sh:property sx:RhetoricalRoleShape-rhetoricalRole .
+
+sx:RhetoricalRoleShape-rhetoricalRole a sh:PropertyShape ;
+    sh:path l4:rhetoricalRole ;
+    sh:maxCount 1 ;
+    sh:in ( "issue" "submission-applicant" "submission-respondent" "rule" "application"
+            "holding" "ratio" "obiter" "evidence" "disposition" ) ;
+    sh:message "rhetoricalRole must be one of the assembly roles (issue | submission-applicant | submission-respondent | rule | application | holding | ratio | obiter | evidence | disposition)." .
+
+# ============================================================
+# Advisory (Warning) shapes — Compendium D2.2. These do not reject the graph; they surface integrity
+# concerns for review-triage ordering. Warning severity is deliberate.
+# ============================================================
+
+# D2.2 (a) — a prescriptive norm should be isomorphic to the provision expressing it.
+sx:NormExpressedByShape a sh:NodeShape ;
+    sh:targetClass l2:PrescriptiveNorm ;
+    sh:property sx:NormExpressedByShape-expressedBy .
+
+sx:NormExpressedByShape-expressedBy a sh:PropertyShape ;
+    sh:path l2:expressedBy ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "A prescriptive norm should be expressedBy a structural unit (isomorphism, advisory)." .
+
+# D2.2 (b) — a ValueEffect's direction should be canonical. The graph builder normalises the model's
+# wording (promotion/demotion/limit/…) to promote|demote (D-S3.3: a limiting effect is a demotion).
+sx:ValueEffectDirectionShape a sh:NodeShape ;
+    sh:targetClass l25:ValueEffect ;
+    sh:property sx:ValueEffectDirectionShape-effectDirection .
+
+sx:ValueEffectDirectionShape-effectDirection a sh:PropertyShape ;
+    sh:path l25:effectDirection ;
+    sh:in ( "promote" "demote" ) ;
+    sh:severity sh:Warning ;
+    sh:message "ValueEffect direction should be promote|demote (advisory)." .
+
+# D2.2 (c) — a BalancingDecision should record at least one WeightAssessment behind it.
+sx:BalancingWeightShape a sh:NodeShape ;
+    sh:targetClass l25:BalancingDecision ;
+    sh:property sx:BalancingWeightShape-hasWeightAssessment .
+
+sx:BalancingWeightShape-hasWeightAssessment a sh:PropertyShape ;
+    sh:path l25:hasWeightAssessment ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "A BalancingDecision should cite >=1 WeightAssessment (advisory)." .
+
+# Layer 1 B.3 — a legal position should name a party. The spec mandates exactly-1 of the relevant
+# participant; kept at Warning (advisory) so under-specified extractions are flagged, not rejected
+# (upgrade to Violation once extraction reliably emits hasRightHolder/hasDutyBearer).
+sx:PositionPartyShape a sh:NodeShape ;
+    sh:targetClass l1:LegalPosition ;
+    sh:or ( [ sh:path l1:hasRightHolder ; sh:minCount 1 ]
+            [ sh:path l1:hasDutyBearer ; sh:minCount 1 ] ) ;
+    sh:severity sh:Warning ;
+    sh:message "A legal position should name at least one party (hasRightHolder/hasDutyBearer) — L1 B.3." .
+
+# --- Facts / evidence / rule-elements (P4-1a; D8a/D15/D18; enumerations D-S3.7) -------------------
+# Anchoring for these classes is already enforced by sx:AnchoringShape (they are l4:Anchorable);
+# here we add the layer-specific payload rules. Each has an isolation fixture under shape-tests/.
+
+sx:FactLiteralShape a sh:NodeShape ;
+    sh:targetClass l3:Fact ;
+    sh:property sx:FactLiteralShape-factLiteral .
+
+sx:FactLiteralShape-factLiteral a sh:PropertyShape ;
+    sh:path l3:factLiteral ; sh:minCount 1 ;
+    sh:message "A Fact must carry a factLiteral (the ground proposition)." .
+
+sx:FactStatusShape a sh:NodeShape ;
+    sh:targetClass l3:Fact ;
+    sh:property sx:FactStatusShape-factStatus .
+
+sx:FactStatusShape-factStatus a sh:PropertyShape ;
+    sh:path l3:factStatus ; sh:maxCount 1 ;
+    sh:in ( "found" "common-cause" "disputed" "assumed" ) ;
+    sh:message "factStatus must be one of found | common-cause | disputed | assumed." .
+
+sx:FactTypeShape a sh:NodeShape ;
+    sh:targetClass l3:Fact ;
+    sh:property sx:FactTypeShape-factType .
+
+sx:FactTypeShape-factType a sh:PropertyShape ;
+    sh:path l3:factType ; sh:maxCount 1 ;
+    sh:in ( "adjudicative" "legislative" ) ;
+    sh:message "factType must be one of adjudicative | legislative." .
+
+sx:EvidenceTypeShape a sh:NodeShape ;
+    sh:targetClass l3:Evidence ;
+    sh:property sx:EvidenceTypeShape-evidenceType .
+
+sx:EvidenceTypeShape-evidenceType a sh:PropertyShape ;
+    sh:path l3:evidenceType ; sh:minCount 1 ;
+    sh:message "Evidence must carry an evidenceType." .
+
+sx:RuleElementNormShape a sh:NodeShape ;
+    sh:targetClass l3:RuleElement ;
+    sh:property sx:RuleElementNormShape-elementOf .
+
+sx:RuleElementNormShape-elementOf a sh:PropertyShape ;
+    sh:path l3:elementOf ; sh:minCount 1 ;
+    sh:message "A RuleElement must belong to a norm (l3:elementOf)." .
+
+sx:ElementStatusShape a sh:NodeShape ;
+    sh:targetClass l3:RuleElement ;
+    sh:property sx:ElementStatusShape-elementStatus .
+
+sx:ElementStatusShape-elementStatus a sh:PropertyShape ;
+    sh:path l3:elementStatus ; sh:maxCount 1 ;
+    sh:in ( "satisfied" "not_satisfied" "addressed" "not_addressed" ) ;
+    sh:message "elementStatus must be one of satisfied | not_satisfied | addressed | not_addressed." .
+
+sx:LimbTypeShape a sh:NodeShape ;
+    sh:targetClass l3:RuleElement ;
+    sh:property sx:LimbTypeShape-limbType .
+
+sx:LimbTypeShape-limbType a sh:PropertyShape ;
+    sh:path l3:limbType ; sh:maxCount 1 ;
+    sh:in ( "threshold" "proportionality" ) ;
+    sh:message "limbType must be one of threshold | proportionality." .
+
+# A RuleElement the court found SATISFIED must point at the Fact(s) that satisfy it (no bare satisfaction).
+sx:SatisfiedElementHasFactShape a sh:NodeShape ;
+    sh:targetClass l3:RuleElement ;
+    sh:sparql sx:SatisfiedElementHasFactShape-sparql .
+
+sx:SatisfiedElementHasFactShape-sparql a sh:SPARQLConstraint ;
+    sh:message "A satisfied RuleElement must point at a Fact (l3:satisfiedByFact)." ;
+    sh:prefixes [ sh:declare [ sh:prefix "l3" ;
+        sh:namespace "https://w3id.org/legal-engine/l3#"^^xsd:anyURI ] ] ;
+    sh:select """SELECT $this WHERE { $this l3:elementStatus "satisfied" ;
+            l3:limbType "threshold" .
+        FILTER NOT EXISTS { $this l3:satisfiedByFact ?f } }""" .
